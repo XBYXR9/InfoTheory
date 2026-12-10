@@ -60,6 +60,8 @@ export interface Progress {
   exams?: ExamRecord[];
   /** Terms and symbols marked "I mix this up" (ids like "sym:delta", "def:nfa"). */
   confused?: string[];
+  /** Leitner flashcards: box 1..5 and when the card is due again (ms). */
+  cards?: Record<string, { box: number; due: number }>;
 }
 
 const KEY = 'automata-gym-progress';

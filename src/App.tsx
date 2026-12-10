@@ -21,6 +21,7 @@ import ToolGuide from './pages/ToolGuide';
 import BugHunt from './pages/BugHunt';
 import ProofWorkshop from './pages/ProofWorkshop';
 import { Definitions, Dictionary } from './pages/Dictionary';
+import Practice from './pages/Practice';
 
 export type Route =
   | { name: 'home' }
@@ -44,6 +45,7 @@ export type Route =
   | { name: 'proofs' }
   | { name: 'dictionary' }
   | { name: 'definitions' }
+  | { name: 'practice' }
   | { name: 'notebook' }
   | { name: 'progress' };
 
@@ -65,7 +67,8 @@ const NAV: { route: Route; label: string; icon: string; match: Route['name'][]; 
   { route: { name: 'definitions' }, label: 'Definitions', icon: '📐', match: ['definitions'] },
   { route: { name: 'classMap' }, label: 'Class map', icon: '🪆', match: ['classMap'] },
   { route: { name: 'toolGuide' }, label: 'Which tool?', icon: '🧭', match: ['toolGuide'] },
-  { route: { name: 'exam' }, label: 'Exam Mode', icon: '⏱️', match: ['exam'], section: 'Practice' },
+  { route: { name: 'practice' }, label: 'Drills', icon: '🃏', match: ['practice'], section: 'Practice' },
+  { route: { name: 'exam' }, label: 'Exam Mode', icon: '⏱️', match: ['exam'] },
   { route: { name: 'bugHunt' }, label: 'Bug Hunt', icon: '🐞', match: ['bugHunt'] },
   { route: { name: 'proofs' }, label: 'Proof Workshop', icon: '📝', match: ['proofs'] },
   { route: { name: 'sandbox' }, label: 'Sandbox', icon: '🧪', match: ['sandbox'] },
@@ -73,7 +76,6 @@ const NAV: { route: Route; label: string; icon: string; match: Route['name'][]; 
   { route: { name: 'progress' }, label: 'Progress', icon: '📈', match: ['progress'] },
 ];
 
-const SOON = ['Flashcards'];
 
 function Shell() {
   const [route, setRoute] = useState<Route>({ name: 'home' });
@@ -105,6 +107,7 @@ function Shell() {
     case 'proofs': page = <ProofWorkshop nav={nav} />; break;
     case 'dictionary': page = <Dictionary nav={nav} />; break;
     case 'definitions': page = <Definitions nav={nav} />; break;
+    case 'practice': page = <Practice nav={nav} />; break;
     case 'pumping': page = <PumpingGame key={route.id ?? 'list'} nav={nav} id={route.id} />; break;
     case 'exam': page = <ExamMode nav={nav} />; break;
     case 'gnfaLab': page = <GnfaLab key={route.challengeId ?? 'free'} nav={nav} challengeId={route.challengeId} />; break;
@@ -132,10 +135,6 @@ function Shell() {
             </button>
           </div>
         ))}
-        <div className="nav-soon">
-          <div className="muted tiny">COMING SOON</div>
-          {SOON.map((s) => <div key={s} className="nav-item disabled">🚧 {s}</div>)}
-        </div>
       </nav>
       <div className="content">{page}</div>
     </div>

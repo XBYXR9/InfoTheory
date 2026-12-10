@@ -13,6 +13,7 @@ import { gradeTMCompute, gradeTMDecide, validateTM } from '../lib/tm';
 import { GRAPH_PUZZLES } from './graphPuzzles';
 import { MAP_LANGUAGES, RING_ORDER } from './classMap';
 import { TOOL_TREE } from './toolGuide';
+import { CARDS, DECODES, DEF_CLOZES, QUANT_PUZZLES, TRUE_FALSE, dueCards, parseSet, review, tupleOf } from './drills';
 import { DEFINITIONS, SYMBOLS, lookup, symbolsIn, TIP_SYMBOLS, TIP_WORDS } from './glossary';
 import { DESCRIBE_ITEMS } from './describeGrammar';
 import { BUG_HUNTS } from './bugHunts';
@@ -195,5 +196,39 @@ describe('glossary', () => {
     expect(found).toContain('Σ*');
     expect(found).toContain('δ');
     expect(found).toContain('⊆');
+  });
+});
+
+describe('practice drills', () => {
+  it('content is well formed', () => {
+    expect(new Set(CARDS.map((c) => c.id)).size).toBe(CARDS.length);
+    expect(TRUE_FALSE.some((t) => t.answer) && TRUE_FALSE.some((t) => !t.answer)).toBe(true);
+    for (const d of DECODES) expect(d.answer).toBeLessThan(d.options.length);
+    for (const c of DEF_CLOZES) expect(parseTemplate(c.text).filter((x) => typeof x !== 'string').length).toBeGreaterThan(1);
+    for (const q of QUANT_PUZZLES) expect(new Set(q.pieces.map((p) => p.text)).size).toBe(q.pieces.length);
+  });
+  it('Leitner boxes move up when right and back to 1 when wrong', () => {
+    const t = 1_000_000;
+    let s = review(undefined, true, t);
+    expect(s.box).toBe(1);
+    s = review(s, true, t);
+    expect(s.box).toBe(2);
+    expect(s.due).toBe(t + 2 * 86400000);
+    s = review(s, false, t);
+    expect(s.box).toBe(1);
+    expect(dueCards(CARDS, {}, t, 5).length).toBe(5);
+    expect(dueCards(CARDS, { [CARDS[0].id]: { box: 1, due: t - 1 } }, t, 0).map((c) => c.id)).toEqual([CARDS[0].id]);
+  });
+  it('parses sets and builds tuples of challenge machines', () => {
+    expect(parseSet('{q1, q0}')).toEqual(['q0', 'q1']);
+    expect(parseSet('∅')).toEqual([]);
+    expect(parseSet('(r0,ev), (r1, od)')).toEqual(['(r0,ev)', '(r1,od)']);
+    for (const c of CHALLENGES.filter((x) => x.kind === 'DFA')) {
+      const t = tupleOf(c.solution());
+      for (const q of t.Q) for (const a of t.sigma) expect(t.delta![q][a].length, `${c.id} ${q} ${a}`).toBe(1);
+      expect(t.F.every((f) => t.Q.includes(f))).toBe(true);
+    }
+    const tm = CHALLENGES.find((x) => x.kind === 'TM')!;
+    expect(tupleOf(tm.solution()).gamma).toContain('_');
   });
 });
