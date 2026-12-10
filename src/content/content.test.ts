@@ -10,6 +10,8 @@ import { checkConstraints } from '../lib/constraints';
 import { gradeGrammar, parseGrammar } from '../lib/cfg';
 import { gradePDA, validatePDA } from '../lib/pda';
 import { gradeTMCompute, gradeTMDecide, validateTM } from '../lib/tm';
+import { GRAPH_PUZZLES } from './graphPuzzles';
+import { maxClique, minVertexCover, minDominatingSet, coloringWith, chromaticNumber, eulerInfo } from '../lib/graph';
 
 describe('every challenge solution is correct', () => {
   for (const c of CHALLENGES.filter((x) => x.grammar)) {
@@ -82,4 +84,21 @@ describe('style rule: no em dashes or en dashes anywhere in the source', () => {
     const bad = walk(join(__dirname, '..')).filter((f) => dashes.test(readFileSync(f, 'utf8')));
     expect(bad).toEqual([]);
   });
+});
+
+describe('graph puzzles are solvable as stated', () => {
+  for (const p of GRAPH_PUZZLES)
+    it(p.id, () => {
+      const g = p.graph();
+      expect(g.vertices.length).toBeGreaterThan(2);
+      if (p.kind === 'clique') expect(maxClique(g).length).toBeGreaterThanOrEqual(p.k!);
+      if (p.kind === 'cover') expect(minVertexCover(g).length).toBeLessThanOrEqual(p.k!);
+      if (p.kind === 'dominate') expect(minDominatingSet(g).length).toBeLessThanOrEqual(p.k!);
+      if (p.kind === 'color') {
+        expect(coloringWith(g, p.k!)).not.toBeNull();
+        expect(chromaticNumber(g)).toBe(p.k);
+      }
+      if (p.kind === 'euler-cycle') expect(eulerInfo(g).cycle).toBe(true);
+      if (p.kind === 'whichK') expect(p.measure).toBeDefined();
+    });
 });

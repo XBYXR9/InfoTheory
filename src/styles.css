@@ -361,3 +361,29 @@ label.check { flex-direction: row; align-items: center; color: var(--text); }
 .ops button { font-family: var(--mono, monospace); font-size: 15px; padding: 8px 0; }
 .rule { margin-bottom: 6px; }
 .row.wrap { flex-wrap: wrap; }
+
+/* ---------- Graph Lab and Reduction Lab ---------- */
+.page.wide { max-width: 1280px; }
+.puzzle-tabs { margin: 10px 0 14px; }
+.graph-puzzle { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+.graph-main { background: #121925; border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+.graph-canvas { width: 100%; display: block; user-select: none; touch-action: none; }
+.g-edge { stroke: #5b6b85; stroke-width: 3; }
+.g-edge.inside { stroke: #7c5cff; stroke-width: 4; }
+.g-edge.walked { stroke: #ffd27a; stroke-width: 4; }
+.g-edge.bad { stroke: #ff6b6b; stroke-width: 5; }
+.g-edge.ghost { stroke: #4dabf7; stroke-width: 3; stroke-dasharray: 7 6; }
+.g-edge-hit { stroke: transparent; stroke-width: 14; }
+.g-step { fill: #ffd27a; font-size: 13px; font-weight: 700; }
+.g-vertex { cursor: pointer; }
+.g-vertex circle { fill: #1c2537; stroke: #8aa0c0; stroke-width: 2.5; }
+.g-vertex text { fill: #e6edf6; font-size: 15px; font-weight: 600; pointer-events: none; }
+.g-vertex text.on-color { fill: #10151f; }
+.g-vertex.picked circle { fill: #3b2f86; stroke: #a48bff; stroke-width: 4; }
+.g-vertex.first circle { stroke: #ffd27a; stroke-width: 4; }
+.g-vertex.here circle { stroke: #ffd27a; stroke-width: 4; }
+.g-vertex.bad circle { stroke: #ff6b6b; stroke-width: 5; }
+.swatch { display: inline-block; width: 18px; height: 18px; border-radius: 50%; }
+.formal { font-family: var(--mono, monospace); background: #141b28; padding: 6px 8px; border-radius: 6px; margin: 6px 0; }
+.tip-line { color: #b9e3c6; }
+.formula-input { min-width: 320px; }
