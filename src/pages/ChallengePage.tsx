@@ -23,6 +23,8 @@ import { Nav } from '../App';
 interface Part {
   key: 'A' | 'B' | 'C';
   label: string;
+  /** the language this tab grades, in words ("starts with 1") */
+  lang: string;
   /** progress key: the main challenge id for the final part, `${id}#A` / `${id}#B` for sub-parts */
   pid: string;
   predicate: (w: string) => boolean;
@@ -31,7 +33,7 @@ interface Part {
 }
 
 function partsOf(c: Challenge): Part[] {
-  const main: Part = { key: 'C', label: c.product ? 'Combined' : c.title, pid: c.id, predicate: c.predicate, solution: c.solution, examples: c.examples };
+  const main: Part = { key: 'C', label: c.product ? 'Combined' : c.title, lang: c.title, pid: c.id, predicate: c.predicate, solution: c.solution, examples: c.examples };
   if (!c.product) return [main];
   const A = smallDFA(c.product.a), B = smallDFA(c.product.b);
   const ex = (pred: (w: string) => boolean) => {
@@ -43,8 +45,8 @@ function partsOf(c: Challenge): Part[] {
     return { yes, no };
   };
   return [
-    { key: 'A', label: `A: ${A.title}`, pid: `${c.id}#A`, predicate: A.predicate, solution: A.machine, examples: ex(A.predicate) },
-    { key: 'B', label: `B: ${B.title}`, pid: `${c.id}#B`, predicate: B.predicate, solution: B.machine, examples: ex(B.predicate) },
+    { key: 'A', label: `A: ${A.title}`, lang: A.title, pid: `${c.id}#A`, predicate: A.predicate, solution: A.machine, examples: ex(A.predicate) },
+    { key: 'B', label: `B: ${B.title}`, lang: B.title, pid: `${c.id}#B`, predicate: B.predicate, solution: B.machine, examples: ex(B.predicate) },
     { ...main, label: `Combined (${c.product.op.toUpperCase()})` },
   ];
 }
@@ -65,6 +67,12 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
   const [hl, setHl] = useState<Highlight | null>(null);
   const [results, setResults] = useState<Record<string, GradeResult | null>>({});
   const result = results[active] ?? null;
+  /** In tab A or B, did they draw the machine for the WHOLE task instead? */
+  const drewCombined = useMemo(
+    () => !!c.product && active !== 'C' && result?.status === 'wrong' && gradeFA(machine, c.predicate, 8).status === 'correct',
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result],
+  );
   const [play, setPlay] = useState<{ w: string; nonce: number } | null>(null);
   const [confirmSolution, setConfirmSolution] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
@@ -155,8 +163,9 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
             </div>
           ) : (
             <div className="examples small">
-              <div><span className="pill ok">in</span> {c.examples.yes.join(', ')}</div>
-              <div><span className="pill bad">not in</span> {c.examples.no.join(', ')}</div>
+              {parts.length > 1 && <div className="muted">Examples for the tab you are on ({part.key === 'C' ? 'the whole task' : `DFA ${part.key}: ${part.lang}`}):</div>}
+              <div><span className="pill ok">in</span> {part.examples.yes.join(', ')}</div>
+              <div><span className="pill bad">not in</span> {part.examples.no.join(', ')}</div>
             </div>
           )}
         </div>
@@ -211,6 +220,11 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
             })}
           </div>
         )}
+        {parts.length > 1 && part.key !== 'C' && !locked && (
+          <div className="msg info small part-banner">
+            ✏️ This tab is only <strong>DFA {part.key}</strong>: the strings that <strong>{part.lang}</strong>. Ignore the other condition here; it gets its own tab, and the Combined tab glues both together.
+          </div>
+        )}
         {locked ? (
           <div className="locked-part">
             <div className="big">🔒 Draw both small machines first</div>
@@ -262,7 +276,7 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
               <TestPanel machine={machine} onHighlight={setHl} request={play} suggestions={[...part.examples.yes.slice(0, 2), ...part.examples.no.slice(0, 2)]} />
             )}
             <button className="primary big-btn" onClick={grade} disabled={!machine.states.length}>
-              🎯 Grade {parts.length > 1 ? (part.key === 'C' ? 'the combined machine' : `DFA ${part.key}`) : 'my machine'}
+              🎯 Grade {parts.length > 1 ? (part.key === 'C' ? 'the combined machine' : `DFA ${part.key} (${part.lang})`) : 'my machine'}
             </button>
           </>
         )}
@@ -279,6 +293,12 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
                 <div className="card-title">Not yet! Here is a string that breaks it 🔍</div>
                 <div className="counterexample mono">{showString(result.counterexample)}</div>
                 <div className={`msg ${result.verdict === 'wrongly-accepted' ? 'warn' : 'error'}`}>{VERDICT_LABEL[result.verdict]}</div>
+                {parts.length > 1 && part.key !== 'C' && (
+                  <p className="small">Tab {part.key} checks only <strong>{part.lang}</strong>, so "the language" below means only that, not the whole task.</p>
+                )}
+                {drewCombined && (
+                  <div className="msg warn small">🤔 Your drawing is a correct machine for the WHOLE task. It belongs in the <strong>Combined</strong> tab. Here, draw a smaller DFA for just "{part.lang}".</div>
+                )}
                 <p className="small">{explainWrong(result)}</p>
                 {result.expected !== undefined && result.got !== undefined && (
                   <div className="small mono">expected: {result.expected || '(blank)'}<br />yours: {result.got || '(blank)'}</div>

@@ -463,3 +463,4 @@ input.wrong { border-color: #e05a5a !important; background: #3a1c1c; }
 .quant-order .who { display: flex; gap: 4px; margin-left: auto; }
 .chip.right { border-color: #2f9e6e; }
 .chip.wrong { border-color: #e05a5a; }
+.part-banner { margin: 0 0 8px; }
