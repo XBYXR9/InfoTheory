@@ -264,3 +264,34 @@ label.check { flex-direction: row; align-items: center; color: var(--text); }
 .gnfa-update .parts { color: #c9b8ff; margin: 4px 0; }
 .gnfa-update input { flex: 1; }
 .formula { margin: 6px 0; color: #c9b8ff; }
+
+/* ---------- exam mode ---------- */
+.quiz-opt.chosen { background: #2a2350; border-color: var(--accent); }
+.exam-page { display: grid; grid-template-columns: 280px 1fr; height: 100vh; }
+.exam-nav { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+.exam-clock { font-size: 26px; font-family: ui-monospace, monospace; text-align: center; padding: 8px; border-radius: 10px; background: #0f1520; margin-bottom: 6px; }
+.exam-clock.low { color: #ffb4b4; background: #3a1820; }
+.exam-tab { text-align: left; font-size: 13px; background: transparent; border-color: transparent; }
+.exam-tab.on { background: #1a2232; border-color: var(--accent); }
+.exam-center { display: flex; flex-direction: column; min-height: 0; }
+.exam-task { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
+.exam-task.draw { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.exam-task-head { padding: 10px 14px; border-bottom: 1px solid var(--line); max-height: 40%; overflow-y: auto; }
+.exam-editor { flex: 1; min-height: 0; display: flex; }
+.exam-editor > * { flex: 1; }
+.page-narrow { max-width: 760px; }
+.exam-pager { justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--line); }
+.big-tile { min-height: 120px; }
+.exam-score .big { font-size: 28px; font-weight: 700; }
+.grade-number { font-size: 20px; margin-top: 4px; }
+.exam-result.correct { border-left: 3px solid var(--ok); }
+.exam-result.wrong, .exam-result.invalid { border-left: 3px solid var(--bad); }
+.exam-result.empty { border-left: 3px solid var(--muted); }
+.bar { flex: 0 0 140px; height: 8px; border-radius: 4px; background: #222c3b; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #7c5cff, #4fd1a5); }
+.module-row { cursor: pointer; }
+.module-name { flex: 0 0 260px; }
+.progress-row.sub { padding-left: 24px; }
+.mistake-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid #222c3b; }
+.mistake-line .trace { flex-basis: 100%; }
+.think-line { margin: 4px 0 6px; color: #d8ccff; }

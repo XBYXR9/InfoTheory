@@ -34,6 +34,18 @@ export interface Mistake {
   verdict: 'wrongly-accepted' | 'wrongly-rejected';
   trace: string;
   at: number;
+  /** "I understand it now" in the notebook */
+  resolved?: boolean;
+}
+
+export interface ExamRecord {
+  at: number;
+  length: 'quick' | 'full' | 'weak';
+  score: number;
+  max: number;
+  grade: number;
+  /** points lost per topic */
+  losses: { topic: string; lost: number; max: number }[];
 }
 
 export interface Progress {
@@ -44,6 +56,7 @@ export interface Progress {
   sandbox?: Machine;
   /** Lab completions, e.g. "subset-ends-10". */
   labs?: Record<string, { done: boolean; autoSolved: boolean }>;
+  exams?: ExamRecord[];
 }
 
 const KEY = 'automata-gym-progress';

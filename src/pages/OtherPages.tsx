@@ -7,8 +7,8 @@ import { validateFA } from '../lib/validate';
 import { showString } from '../lib/grader';
 import AutomatonEditor, { Highlight } from '../components/AutomatonEditor';
 import TestPanel from '../components/TestPanel';
-import { IssuesList, MeaningsTable, Stars } from '../components/bits';
-import { savePath, useProgress } from '../store';
+import { IssuesList, MeaningsTable, Rich, Stars } from '../components/bits';
+import { Mistake, savePath, useProgress } from '../store';
 import { Nav } from '../App';
 
 export function Home({ nav }: { nav: Nav }) {
@@ -56,7 +56,8 @@ export function Home({ nav }: { nav: Nav }) {
           <div>✅ Phase 2: NFAs, ε-closure, NFA design and NFA to DFA challenges, Subset Construction Lab</div>
           <div>✅ Phase 3: product construction (AND/OR), complement, Merge Lab, 8 AND/OR challenges</div>
           <div>✅ Phase 4: binary numbers, prefix balance, regular expressions, Thompson NFAs, GNFA Lab, 21 new challenges</div>
-          <div>⏳ Next: Exam Mode, pumping lemma, CFG and PDA, Turing machines, parse trees, graphs and NP reductions, language class map, symbol dictionary and definitions practice.</div>
+          <div>✅ Phase 5: Exam Mode (timed papers, German grade), Mistake Notebook with retry and "I get it now", per-module progress and weak spots</div>
+          <div>⏳ Next: pumping lemma, CFG and PDA, Turing machines, parse trees, graphs and NP reductions, language class map, symbol dictionary and definitions practice.</div>
         </div>
       </div>
       <p className="muted small">Your progress is saved automatically to: <span className="mono">{savePath()}</span></p>
@@ -110,28 +111,68 @@ export function Sandbox() {
 
 export function Notebook({ nav }: { nav: Nav }) {
   const { progress, update } = useProgress();
-  const list = progress.mistakes;
+  const [showResolved, setShowResolved] = useState(false);
+  const groups = useMemo(() => {
+    const by = new Map<string, Mistake[]>();
+    for (const m of progress.mistakes) {
+      if (!!m.resolved !== showResolved) continue;
+      by.set(m.challengeId, [...(by.get(m.challengeId) ?? []), m]);
+    }
+    return [...by.entries()].sort((a, b) => b[1].length - a[1].length);
+  }, [progress.mistakes, showResolved]);
+  const open = progress.mistakes.filter((m) => !m.resolved).length;
+  const setResolved = (challengeId: string, resolved: boolean) =>
+    update((p) => ({ ...p, mistakes: p.mistakes.map((m) => (m.challengeId === challengeId ? { ...m, resolved } : m)) }));
+
   return (
     <div className="page">
       <h1>📓 Mistake Notebook</h1>
-      <p className="muted">Every wrong grade lands here with the shortest string that broke your machine. Re-read these before the exam: they are YOUR weak spots.</p>
-      {list.length === 0 && <div className="card">No mistakes yet. Either you are a genius or you have not graded anything. 😄</div>}
-      {list.map((m) => (
-        <div key={m.id} className="card mistake">
-          <div className="row">
-            <strong>{m.title}</strong>
-            <span className={`pill ${m.verdict === 'wrongly-accepted' ? 'warn' : 'bad'}`}>{m.verdict === 'wrongly-accepted' ? 'wrongly accepted' : 'wrongly rejected'}</span>
-            <span className="muted small">{new Date(m.at).toLocaleString()}</span>
-            <div className="spacer" />
-            {challengeById(m.challengeId) && <button className="link small" onClick={() => nav({ name: 'challenge', id: m.challengeId })}>Open challenge</button>}
-          </div>
-          <div className="small">String: <span className="mono">{showString(m.counterexample)}</span></div>
-          <div className="trace mono small">{m.trace}</div>
-        </div>
-      ))}
-      {list.length > 0 && (
-        <button className="link small" onClick={() => update((p) => ({ ...p, mistakes: [] }))}>Clear notebook</button>
+      <p className="muted">Every wrong grade lands here with the shortest string that broke your answer. These are YOUR weak spots: re-read them, retry the challenge, then tick "I get it now".</p>
+      <div className="row">
+        <button className={`chip ${!showResolved ? 'on' : ''}`} onClick={() => setShowResolved(false)}>Open ({open})</button>
+        <button className={`chip ${showResolved ? 'on' : ''}`} onClick={() => setShowResolved(true)}>Understood ({progress.mistakes.length - open})</button>
+        <div className="spacer" />
+        {open > 0 && <button className="primary" onClick={() => nav({ name: 'exam' })}>🔥 Practise these in a weak-spot paper</button>}
+      </div>
+      {groups.length === 0 && (
+        <div className="card">{showResolved ? 'Nothing marked as understood yet.' : 'No open mistakes. Either you are a genius or you have not graded anything. 😄'}</div>
       )}
+      {groups.map(([cid, list]) => {
+        const c = challengeById(cid);
+        return (
+          <div key={cid} className="card mistake">
+            <div className="row">
+              <strong>{c?.title ?? list[0].title}</strong>
+              <span className="pill warn">{list.length} mistake{list.length > 1 ? 's' : ''}</span>
+              <div className="spacer" />
+              {c && <button className="link small" onClick={() => nav({ name: 'challenge', id: cid })}>Retry →</button>}
+              <button className="small" onClick={() => setResolved(cid, !showResolved)}>{showResolved ? 'Move back to open' : '✅ I get it now'}</button>
+            </div>
+            {c && <div className="small think-line">🤔 <Rich text={c.think} /></div>}
+            {list.slice(0, 4).map((m) => (
+              <div key={m.id} className="mistake-line small">
+                <span className="mono">{showString(m.counterexample)}</span>
+                <span className={`pill ${m.verdict === 'wrongly-accepted' ? 'warn' : 'bad'}`}>{m.verdict === 'wrongly-accepted' ? 'wrongly accepted' : 'wrongly rejected'}</span>
+                <span className="muted">{new Date(m.at).toLocaleString()}</span>
+                <div className="trace mono">{m.trace}</div>
+              </div>
+            ))}
+            {list.length > 4 && <div className="muted small">...and {list.length - 4} older ones</div>}
+          </div>
+        );
+      })}
+      {progress.mistakes.length > 0 && (
+        <button className="link small" onClick={() => update((p) => ({ ...p, mistakes: [] }))}>Clear the whole notebook</button>
+      )}
+    </div>
+  );
+}
+
+function Bar({ value, max }: { value: number; max: number }) {
+  const pct = max ? Math.round((100 * value) / max) : 0;
+  return (
+    <div className="bar" title={`${value} of ${max}`}>
+      <div className="bar-fill" style={{ width: `${pct}%` }} />
     </div>
   );
 }
@@ -139,36 +180,97 @@ export function Notebook({ nav }: { nav: Nav }) {
 export function ProgressPage({ nav }: { nav: Nav }) {
   const { progress, reset } = useProgress();
   const [confirm, setConfirm] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
+  const openMistakes = progress.mistakes.filter((m) => !m.resolved);
+  const modules = GROUPS.map((g) => {
+    const list = challengesInGroup(g.id);
+    const solved = list.filter((c) => progress.challenges[c.id]?.solved).length;
+    const stars = list.reduce((s, c) => s + (progress.challenges[c.id]?.stars ?? 0), 0);
+    const mistakes = openMistakes.filter((m) => list.some((c) => c.id === m.challengeId)).length;
+    return { g, list, solved, stars, mistakes };
+  });
+  // weak spots: modules with open mistakes, plus the topic that cost the most points in recent exams
+  const weak = modules.filter((m) => m.mistakes > 0).sort((a, b) => b.mistakes - a.mistakes);
+  const examLoss = new Map<string, number>();
+  for (const e of (progress.exams ?? []).slice(0, 5)) for (const l of e.losses) examLoss.set(l.topic, (examLoss.get(l.topic) ?? 0) + l.lost);
+  const examWeak = [...examLoss.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const labs = Object.keys(progress.labs ?? {});
+  const lessonsDone = LESSONS.filter((l) => progress.lessons[l.id]?.done).length;
+
   return (
     <div className="page">
       <h1>📈 Progress</h1>
-      {GROUPS.map((g) => {
-        const list = challengesInGroup(g.id);
-        const mistakes = progress.mistakes.filter((m) => list.some((c) => c.id === m.challengeId));
-        return (
-          <div key={g.id} className="card">
-            <div className="card-title">{g.emoji} {g.title}</div>
-            {list.map((c) => {
-              const p = progress.challenges[c.id];
-              const nMist = mistakes.filter((m) => m.challengeId === c.id).length;
-              return (
-                <div key={c.id} className={`progress-row ${nMist >= 3 && !p?.solved ? 'weak' : ''}`}>
-                  <button className="link" onClick={() => nav({ name: 'challenge', id: c.id })}>{c.title}</button>
-                  <Stars n={p?.stars ?? 0} />
-                  <span className="muted small">{p?.attempts ?? 0} attempts · {nMist} mistakes{nMist >= 3 && !p?.solved ? ' · weak spot 🔥' : ''}</span>
-                </div>
-              );
-            })}
+      <div className="card">
+        <div className="card-title">🔥 Weak spots</div>
+        {weak.length === 0 && examWeak.length === 0 && <div className="small muted">None right now. Grade some challenges or write an exam paper and this fills in.</div>}
+        {weak.map((m) => (
+          <div key={m.g.id} className="progress-row weak">
+            <span>{m.g.emoji} {m.g.title}</span>
+            <span className="muted small">{m.mistakes} open mistake{m.mistakes > 1 ? 's' : ''}</span>
+            <div className="spacer" />
+            <button className="link small" onClick={() => nav({ name: 'notebook' })}>Review</button>
           </div>
-        );
-      })}
+        ))}
+        {examWeak.map(([topic, lost]) => (
+          <div key={topic} className="progress-row weak">
+            <span>⏱️ {topic}</span>
+            <span className="muted small">{lost} points lost in your last exam papers</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <div className="card-title">🧩 Modules</div>
+        {modules.map((m) => (
+          <div key={m.g.id}>
+            <div className="progress-row module-row" onClick={() => setOpen(open === m.g.id ? null : m.g.id)}>
+              <span className="module-name">{m.g.emoji} {m.g.title}</span>
+              <Bar value={m.solved} max={m.list.length} />
+              <span className="muted small">{m.solved}/{m.list.length} solved · {m.stars}/{m.list.length * 3} ★{m.mistakes ? ` · ${m.mistakes} open mistakes` : ''}</span>
+              <span className="muted">{open === m.g.id ? '▾' : '▸'}</span>
+            </div>
+            {open === m.g.id &&
+              m.list.map((c) => {
+                const p = progress.challenges[c.id];
+                const nMist = openMistakes.filter((x) => x.challengeId === c.id).length;
+                return (
+                  <div key={c.id} className={`progress-row sub ${nMist >= 3 && !p?.solved ? 'weak' : ''}`}>
+                    <button className="link" onClick={() => nav({ name: 'challenge', id: c.id })}>{c.title}</button>
+                    <Stars n={p?.stars ?? 0} />
+                    <span className="muted small">{p?.attempts ?? 0} attempts · {nMist} open mistakes{nMist >= 3 && !p?.solved ? ' · weak spot 🔥' : ''}</span>
+                  </div>
+                );
+              })}
+          </div>
+        ))}
+        <div className="progress-row">
+          <span className="module-name">🧪 Labs</span>
+          <span className="muted small">{labs.length} lab run{labs.length === 1 ? '' : 's'} finished (Subset, Merge, GNFA)</span>
+        </div>
+      </div>
+
       <div className="card">
         <div className="card-title">📚 Lessons</div>
+        <div className="progress-row"><Bar value={lessonsDone} max={LESSONS.length} /><span className="muted small">{lessonsDone}/{LESSONS.length} done</span></div>
         {LESSONS.map((l) => {
           const lp = progress.lessons[l.id];
-          return <div key={l.id} className="progress-row"><span>{l.emoji} {l.title}</span><span className="muted small">{lp?.done ? `done · quiz ${lp.quizCorrect}/${lp.quizTotal}` : 'not yet'}</span></div>;
+          return <div key={l.id} className="progress-row sub"><span>{l.emoji} {l.title}</span><span className="muted small">{lp?.done ? `done · quiz ${lp.quizCorrect}/${lp.quizTotal}` : 'not yet'}</span></div>;
         })}
       </div>
+
+      {(progress.exams ?? []).length > 0 && (
+        <div className="card">
+          <div className="card-title">⏱️ Exam papers</div>
+          {(progress.exams ?? []).slice(0, 8).map((e) => (
+            <div key={e.at} className="progress-row">
+              <span>{new Date(e.at).toLocaleDateString()} · {e.length}</span>
+              <Bar value={e.score} max={e.max} />
+              <span className="muted small">{e.score}/{e.max} · grade {e.grade.toFixed(1)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="card">
         <div className="card-title">💾 Save file</div>
         <div className="small mono">{savePath()}</div>

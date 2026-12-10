@@ -35,6 +35,12 @@ Everything requested so far, in build order. Tick items off as they ship.
 - [x] GNFA Lab: pick the state to remove, type every new label, each label checked by meaning, final regex verified
 - [x] Lessons: counting tricks (remainders, balance), regular expressions, the GNFA method
 
+## Phase 5: exam practice (done)
+- [x] Exam Mode: quick (25 min), full (75 min) and weak-spot papers built from challenges plus the lesson quiz bank; timer, no hints, no test runs, no live checks
+- [x] Marking: drawings by language (shortest counterexample), regexes by exact equivalence, -2 for missing state meanings; German grade scale (50% = 4.0); points lost per topic; history saved
+- [x] Mistake Notebook grouped by challenge, with Retry, "I get it now" (resolved) and a weak-spot paper button
+- [x] Progress: weak spots (open mistakes + exam topic losses), per-module bars, lessons, exam history
+
 ## Original spec, remaining phases
 2. (done above) NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
 3. (done above) **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges
