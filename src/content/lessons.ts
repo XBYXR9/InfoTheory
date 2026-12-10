@@ -481,8 +481,51 @@ LESSONS.push(
   },
 );
 
+LESSONS.push({
+  id: 'pumping',
+  emoji: '🎈',
+  title: 'The pumping lemma: proving "not regular"',
+  summary: 'Loops in a DFA force repetition. Use that to show a language has no DFA.',
+  steps: [
+    {
+      heading: 'Why loops are unavoidable 🔁',
+      blocks: [
+        { t: 'say', text: 'A DFA with p states reads a string of length p. That is p + 1 visits to states, but only p states exist. So some state is visited **twice**: there is a loop.' },
+        { t: 'say', text: 'A loop can be taken 0 times, once, twice, ... The DFA can not tell the difference! So the piece of string on the loop can be removed or repeated, and the answer stays the same.' },
+        { t: 'example', title: 'Pigeons', text: '5 pigeons, 4 holes: some hole has 2 pigeons. Here the pigeons are the visits and the holes are the states.' },
+      ],
+    },
+    {
+      heading: 'The lemma, formally',
+      blocks: [
+        { t: 'formal', text: 'If L is regular, then `∃ p ≥ 1` such that `∀ s ∈ L` with `|s| ≥ p`\n`∃ x, y, z` with `s = xyz`, `|xy| ≤ p`, `|y| ≥ 1`, such that\n`∀ i ≥ 0: x yⁱ z ∈ L`.' },
+        { t: 'say', text: 'Read the quantifiers as a game. **∃** moves are made by the adversary (the "regular" side), **∀** moves are yours.' },
+        { t: 'example', title: 'The game to prove NOT regular', text: '1. Adversary picks p.\n2. YOU pick s ∈ L with |s| ≥ p.\n3. Adversary splits s = xyz (|xy| ≤ p, |y| ≥ 1).\n4. YOU pick i with x yⁱ z ∉ L.\nYou must win no matter what the adversary does.' },
+        { t: 'quiz', q: 'Who chooses the split s = xyz in a non-regularity proof?', options: ['You do', 'The adversary: you must handle every split', 'Nobody, it is fixed'], answer: 1, why: 'The lemma says a split EXISTS. You do not know which one, so your argument must work for all splits with |xy| ≤ p and |y| ≥ 1.' },
+        { t: 'quiz', q: 'Who chooses p?', options: ['You do, pick something handy like 5', 'The adversary: your s must work for an unknown p'], answer: 1, why: 'p comes from the (assumed) DFA. Write s in terms of p, like 0ᵖ1ᵖ.' },
+      ],
+    },
+    {
+      heading: 'Worked example: 0ⁿ1ⁿ',
+      blocks: [
+        { t: 'example', title: 'Proof', text: 'Assume L = {0ⁿ1ⁿ} is regular with pumping length p.\nTake s = 0ᵖ1ᵖ ∈ L, |s| = 2p ≥ p.\nLet s = xyz with |xy| ≤ p, |y| ≥ 1. Since the first p symbols are 0s, y = 0ᵏ for some k ≥ 1.\nThen x y⁰ z = 0ᵖ⁻ᵏ1ᵖ has fewer 0s than 1s, so it is not in L.\nContradiction, so L is not regular. ∎' },
+        { t: 'tip', text: 'The trick in almost every proof: choose s so that its first p symbols are all the same letter. Then |xy| ≤ p tells you exactly what y is.' },
+        { t: 'quiz', q: 'For L = {w | #0(w) = #1(w)}, why does s = (01)ᵖ NOT work?', options: ['It is not in L', 'The adversary picks y = 01, and pumping 01 keeps the counts equal', 'It is too short'], answer: 1, why: 'y = 01 survives every i. Pick s = 0ᵖ1ᵖ instead, then y can only contain 0s.' },
+      ],
+    },
+    {
+      heading: 'Classic mistakes',
+      blocks: [
+        { t: 'say', text: '❌ "Let p = 3." You do not choose p. ❌ "Let y = 0." You do not choose the split. ❌ "L satisfies the lemma, so L is regular." The lemma only works in one direction.' },
+        { t: 'quiz', q: 'A language satisfies the pumping condition. What can you conclude?', options: ['L is regular', 'Nothing: some non-regular languages satisfy it too', 'L is not regular'], answer: 1, why: 'The lemma says regular ⟹ pumpable. The converse is false, so passing the test proves nothing.' },
+        { t: 'quiz', q: 'Is {0ⁿ1ᵐ | n, m ≥ 0} regular?', options: ['Yes, it is 0*1*', 'No, by the pumping lemma'], answer: 0, why: 'Nothing has to match, so the regex 0*1* describes it. You can never win the pumping game on a regular language.' },
+        { t: 'goto', route: { name: 'pumping' }, title: '🎈 Pumping Game', text: 'Play against the adversary on 9 languages. Two of them are secretly regular!', button: 'Open the Pumping Game →' },
+      ],
+    },
+  ],
+});
+
 export const UPCOMING_LESSONS = [
-  'The pumping lemma',
   'Context-free grammars, CNF, pushdown automata',
 ];
 

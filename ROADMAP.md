@@ -41,11 +41,16 @@ Everything requested so far, in build order. Tick items off as they ship.
 - [x] Mistake Notebook grouped by challenge, with Retry, "I get it now" (resolved) and a weak-spot paper button
 - [x] Progress: weak spots (open mistakes + exam topic losses), per-module bars, lessons, exam history
 
+## Phase 6a: pumping lemma (done)
+- [x] Pumping game logic: all legal splits, smallest breaking i, "does this s beat every split" check, adversary strategy
+- [x] Pumping Game: 9 languages (7 non-regular incl. primes and squares, 2 secretly regular), you vs the adversary, all-splits table, exam proof template
+- [x] Lesson: pigeonhole intuition, quantifiers as a game, worked 0ⁿ1ⁿ proof, classic mistakes
+
 ## Original spec, remaining phases
 2. (done above) NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
 3. (done above) **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges
 4. (done above) Binary multiples of 3, 5, 7 (state = value mod k, update 2r+b mod k); prefix balance (1 and 2); regex lesson; GNFA state elimination lesson
-5. **Exam Mode** (timed, random, no hints, exam-style marking), progress per module with weak spots
+5. (done in phase 5) **Exam Mode** (timed, random, no hints, exam-style marking), progress per module with weak spots
 6. Pumping lemma lessons and templates, CFG/PDA phase; bug hunts; closure proofs with templates; true/false flashcards (regex identities, closure, pumping claims)
 
 ## Spec 2: every kind of drawing

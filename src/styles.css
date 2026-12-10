@@ -295,3 +295,14 @@ label.check { flex-direction: row; align-items: center; color: var(--text); }
 .mistake-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px solid #222c3b; }
 .mistake-line .trace { flex-basis: 100%; }
 .think-line { margin: 4px 0 6px; color: #d8ccff; }
+
+/* ---------- pumping game ---------- */
+.pump-page { max-width: 900px; }
+.adversary { margin: 8px 0; line-height: 1.6; }
+.split .sx { color: #9fb3d1; }
+.split .sy, .sy-text { color: #ffd27a; background: #3a2f12; border-radius: 3px; padding: 0 1px; }
+.split .sz { color: #9fe0c4; }
+.pump-list { margin: 6px 0; }
+.small-input { width: 80px; }
+.all-splits { background: #0f1520; margin-top: 8px; }
+.proof p { margin: 4px 0; }

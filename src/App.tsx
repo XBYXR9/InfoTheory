@@ -9,6 +9,7 @@ import SubsetLab from './pages/SubsetLab';
 import MergeLab from './pages/MergeLab';
 import GnfaLab from './pages/GnfaLab';
 import ExamMode from './pages/ExamMode';
+import PumpingGame from './pages/PumpingGame';
 import RegexChallengePage from './pages/RegexChallengePage';
 
 export type Route =
@@ -22,6 +23,7 @@ export type Route =
   | { name: 'mergeLab'; challengeId?: string }
   | { name: 'gnfaLab'; challengeId?: string }
   | { name: 'exam' }
+  | { name: 'pumping'; id?: string }
   | { name: 'notebook' }
   | { name: 'progress' };
 
@@ -34,13 +36,14 @@ const NAV: { route: Route; label: string; icon: string; match: Route['name'][] }
   { route: { name: 'subsetLab' }, label: 'Subset Lab', icon: '🧩', match: ['subsetLab'] },
   { route: { name: 'mergeLab' }, label: 'Merge Lab', icon: '🤝', match: ['mergeLab'] },
   { route: { name: 'gnfaLab' }, label: 'GNFA Lab', icon: '🔄', match: ['gnfaLab'] },
+  { route: { name: 'pumping' }, label: 'Pumping Game', icon: '🎈', match: ['pumping'] },
   { route: { name: 'exam' }, label: 'Exam Mode', icon: '⏱️', match: ['exam'] },
   { route: { name: 'sandbox' }, label: 'Sandbox', icon: '🧪', match: ['sandbox'] },
   { route: { name: 'notebook' }, label: 'Mistakes', icon: '📓', match: ['notebook'] },
   { route: { name: 'progress' }, label: 'Progress', icon: '📈', match: ['progress'] },
 ];
 
-const SOON = ['Pumping lemma', 'Dictionary', 'PDA and TM'];
+const SOON = ['Grammars and PDAs', 'Turing machines', 'Dictionary'];
 
 function Shell() {
   const [route, setRoute] = useState<Route>({ name: 'home' });
@@ -62,6 +65,7 @@ function Shell() {
       break;
     }
     case 'subsetLab': page = <SubsetLab key={route.id ?? ''} nav={nav} initialId={route.id} />; break;
+    case 'pumping': page = <PumpingGame key={route.id ?? 'list'} nav={nav} id={route.id} />; break;
     case 'exam': page = <ExamMode nav={nav} />; break;
     case 'gnfaLab': page = <GnfaLab key={route.challengeId ?? 'free'} nav={nav} challengeId={route.challengeId} />; break;
     case 'mergeLab': page = <MergeLab key={route.challengeId ?? "free"} nav={nav} challengeId={route.challengeId} />; break;
