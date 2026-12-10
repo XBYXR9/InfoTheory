@@ -7,6 +7,8 @@ import { validateFA } from '../lib/validate';
 import { showString } from '../lib/grader';
 import AutomatonEditor, { Highlight } from '../components/AutomatonEditor';
 import TestPanel from '../components/TestPanel';
+import PdaTestPanel from '../components/PdaTestPanel';
+import { validatePDA } from '../lib/pda';
 import { IssuesList, MeaningsTable, Rich, Stars } from '../components/bits';
 import { Mistake, savePath, useProgress } from '../store';
 import { Nav } from '../App';
@@ -58,7 +60,8 @@ export function Home({ nav }: { nav: Nav }) {
           <div>✅ Phase 4: binary numbers, prefix balance, regular expressions, Thompson NFAs, GNFA Lab, 21 new challenges</div>
           <div>✅ Phase 5: Exam Mode (timed papers, German grade), Mistake Notebook with retry and "I get it now", per-module progress and weak spots</div>
           <div>✅ Phase 6: pumping lemma game, context-free grammars, parse trees, ambiguity, CNF</div>
-          <div>⏳ Next: pushdown automata, Turing machines, graphs and NP reductions, language class map, symbol dictionary and definitions practice.</div>
+          <div>✅ Phase 6c: pushdown automata with a stack animation, 7 PDA challenges, describe-it-in-words checks</div>
+          <div>⏳ Next: Turing machines, graphs and NP reductions, language class map, symbol dictionary and definitions practice.</div>
         </div>
       </div>
       <p className="muted small">Your progress is saved automatically to: <span className="mono">{savePath()}</span></p>
@@ -71,7 +74,7 @@ export function Sandbox() {
   const [m, setM] = useState<Machine>(() => progress.sandbox ?? emptyMachine('DFA'));
   const [hl, setHl] = useState<Highlight | null>(null);
   const [alpha, setAlpha] = useState(m.alphabet.join(','));
-  const issues = useMemo(() => validateFA(m), [m]);
+  const issues = useMemo(() => (m.kind === 'PDA' ? validatePDA(m) : validateFA(m)), [m]);
   const change = (next: Machine) => {
     setM(next);
     update((p) => ({ ...p, sandbox: next }));
@@ -83,9 +86,14 @@ export function Sandbox() {
         <p className="muted small">Free drawing. Nothing is graded here.</p>
         <div className="card">
           <label>Machine type
-            <select value={m.kind} onChange={(e) => change({ ...m, kind: e.target.value as MachineKind })}>
+            <select value={m.kind} onChange={(e) => {
+              const kind = e.target.value as MachineKind;
+              // FA labels and PDA labels do not mix, so switching to or from PDA starts a fresh canvas
+              change((kind === 'PDA') !== (m.kind === 'PDA') ? emptyMachine(kind, m.alphabet) : { ...m, kind });
+            }}>
               <option value="DFA">DFA (deterministic)</option>
               <option value="NFA">NFA (may guess, ε allowed)</option>
+              <option value="PDA">PDA (NFA + a stack)</option>
             </select>
           </label>
           <label>Alphabet (single characters, comma separated)
@@ -104,7 +112,7 @@ export function Sandbox() {
       </main>
       <aside className="panel right">
         <div className="card"><div className="card-title">🔎 Live check</div><IssuesList issues={issues} /></div>
-        <TestPanel machine={m} onHighlight={setHl} />
+        {m.kind === 'PDA' ? <PdaTestPanel machine={m} onHighlight={setHl} /> : <TestPanel machine={m} onHighlight={setHl} />}
       </aside>
     </div>
   );

@@ -6,6 +6,7 @@ import { tryParse, thompson, foreignSymbol } from '../lib/regex';
 import { equivalent } from '../lib/constructions';
 import { pickN, rng } from '../lib/exam';
 import { gradeGrammar, parseGrammar } from '../lib/cfg';
+import { gradePDA } from '../lib/pda';
 import { Challenge, challengeById, CHALLENGES, ChallengeGroupId, GROUPS } from './challenges';
 import { LESSONS } from './lessons';
 
@@ -97,7 +98,7 @@ export function buildPaper(seed: number, length: PaperLength, focusChallengeIds:
       ...pickN(inGroups('warmup', 'binary', 'balance'), 1, rand),
       ...pickN(inGroups('nfa'), 1, rand),
       ...pickN(inGroups('convert'), 1, rand),
-      ...pickN(inGroups('and', 'or'), 1, rand),
+      ...pickN(inGroups('and', 'or', 'pda'), 1, rand),
       ...pickN(inGroups('regex'), 1, rand),
       ...pickN(inGroups('toregex'), 1, rand),
       ...pickN(inGroups('cfg'), 1, rand),
@@ -182,6 +183,7 @@ export function markTask(t: ExamTask, a: ExamAnswer | undefined): TaskResult {
   const broken = checkConstraints(m, c.constraints).map((i) => ({ ...i, level: 'error' as const }));
   if (broken.length) return fromGrade(t, { status: 'invalid', issues: broken }, m);
   const ref = c.reference?.();
+  if (c.kind === 'PDA') return fromGrade(t, gradePDA(m, c.predicate, c.maxLen ?? 10) as GradeResult, m);
   return fromGrade(t, ref ? gradeEquivalence(m, ref) : gradeFA(m, c.predicate, c.maxLen ?? 12), m);
 }
 

@@ -47,7 +47,7 @@ const NAV: { route: Route; label: string; icon: string; match: Route['name'][] }
   { route: { name: 'progress' }, label: 'Progress', icon: '📈', match: ['progress'] },
 ];
 
-const SOON = ['Pushdown automata', 'Turing machines', 'Dictionary'];
+const SOON = ['Turing machines', 'Dictionary'];
 
 function Shell() {
   const [route, setRoute] = useState<Route>({ name: 'home' });

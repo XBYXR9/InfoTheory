@@ -4,6 +4,7 @@ import { Issue } from '../lib/validate';
 import { Machine } from '../lib/types';
 import AutomatonEditor, { Highlight } from './AutomatonEditor';
 import TestPanel from './TestPanel';
+import PdaTestPanel from './PdaTestPanel';
 
 /** Tiny inline formatter: **bold**, `code`. Keeps content files readable. */
 export function Rich({ text }: { text: string }) {
@@ -63,7 +64,7 @@ export function MachineDemo({ machine, caption, tryStrings, height = 260 }: { ma
         <AutomatonEditor value={machine} readOnly highlight={hl} />
       </div>
       {caption && <div className="muted small demo-caption">{caption}</div>}
-      <TestPanel machine={machine} onHighlight={setHl} suggestions={tryStrings} compact />
+      {machine.kind === 'PDA' ? <PdaTestPanel machine={machine} onHighlight={setHl} suggestions={tryStrings} /> : <TestPanel machine={machine} onHighlight={setHl} suggestions={tryStrings} compact />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 // "Pens": how arrow labels are typed, shown and checked for each kind of drawing.
 // Finite automata use symbol lists. PDA ("a, ε -> A") and TM ("0 -> 1, R") pens plug in here later.
 import { EPS, MachineKind, parseSymbolList } from './types';
+import { formatPdaMove, parsePdaLabel } from './pda';
 
 export interface LabelPen {
   /** Short help shown in the label picker. */
@@ -12,6 +13,8 @@ export interface LabelPen {
   format(labels: string[]): string;
   /** Clickable chips for quick entry. */
   quickPicks(alphabet: string[]): string[];
+  /** Lines drawn on the arrow (defaults to one line: format). */
+  lines?(labels: string[]): string[];
 }
 
 const faPen = (allowEps: boolean): LabelPen => ({
@@ -28,6 +31,23 @@ export function penFor(kind: MachineKind): LabelPen {
       return faPen(false);
     case 'NFA':
       return faPen(true);
+    case 'PDA':
+      return {
+        syntaxHelp: 'read, pop → push. Example: 0, ε → A reads 0 and pushes A. ε means "nothing". Pushing AB puts A on top. Several moves: separate with ;',
+        placeholder: '0, ε -> A',
+        parse: (t) =>
+          t
+            .split(/[;\n]/)
+            .map((x) => x.trim())
+            .filter(Boolean)
+            .map((x) => {
+              const p = parsePdaLabel(x);
+              return 'error' in p ? x : formatPdaMove(p);
+            }),
+        format: (l) => l.join('; '),
+        lines: (l) => l,
+        quickPicks: (alphabet) => [EPS + ',' + EPS + '→$', ...alphabet.flatMap((a) => [`${a},${EPS}→${a}`, `${a},${a}→${EPS}`]), `${EPS},$→${EPS}`, `${EPS},${EPS}→${EPS}`],
+      };
     default:
       // PDA and TM pens arrive in their own modules; until then accept raw label lines.
       return {

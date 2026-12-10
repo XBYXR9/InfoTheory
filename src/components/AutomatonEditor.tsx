@@ -425,9 +425,17 @@ export default function AutomatonEditor({ value, onChange, readOnly, highlight, 
             {/* arrow labels on top of everything, so meaning notes never hide them */}
             {edgeShapes.map(({ edge, shape, cls }) => (
               <g key={'l' + edge.id} className={cls} onPointerDown={(e) => onEdgeDown(e, edge)}>
-                <text x={shape.label.x} y={shape.label.y} className="edge-label" textAnchor="middle" dominantBaseline="middle">
-                  {pen.format(edge.labels)}
-                </text>
+                {pen.lines ? (
+                  <text x={shape.label.x} y={shape.label.y - ((pen.lines(edge.labels).length - 1) * 14) / 2} className="edge-label" textAnchor="middle" dominantBaseline="middle">
+                    {pen.lines(edge.labels).map((line, i) => (
+                      <tspan key={i} x={shape.label.x} dy={i ? 14 : 0}>{line}</tspan>
+                    ))}
+                  </text>
+                ) : (
+                  <text x={shape.label.x} y={shape.label.y} className="edge-label" textAnchor="middle" dominantBaseline="middle">
+                    {pen.format(edge.labels)}
+                  </text>
+                )}
               </g>
             ))}
           </g>

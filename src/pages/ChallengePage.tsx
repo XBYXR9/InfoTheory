@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import { Challenge, CHALLENGES, GROUPS, challengesInGroup } from '../content/challenges';
 import { emptyMachine, Machine, cloneMachine } from '../lib/types';
 import { validateFA } from '../lib/validate';
+import { gradePDA, validatePDA } from '../lib/pda';
+import PdaTestPanel from '../components/PdaTestPanel';
 import { explainWrong, gradeEquivalence, gradeFA, GradeResult, showString } from '../lib/grader';
 import { checkConstraints } from '../lib/constraints';
 import { checkProduct, MergeProblem, pairGrid } from '../lib/merge';
@@ -46,6 +48,29 @@ function partsOf(c: Challenge): Part[] {
 
 const looksLikePair = (name: string) => /^\(.+,.+\)$/.test(name.trim());
 
+function WordsCard({ words }: { words: NonNullable<Challenge['words']> }) {
+  const [text, setText] = useState('');
+  const [checked, setChecked] = useState(false);
+  return (
+    <div className="card">
+      <div className="card-title">🗣️ Describe it in words</div>
+      <p className="small muted">Exams often ask for the idea in words, not only a drawing. Write 2 or 3 sentences, then compare.</p>
+      <textarea className="grammar-input" rows={4} value={text} onChange={(e) => { setText(e.target.value); setChecked(false); }} placeholder="First I push..., then..." />
+      <button disabled={!text.trim()} onClick={() => setChecked(true)}>Compare with the key ideas</button>
+      {checked && (
+        <div className="checklist">
+          {words.ideas.map((i) => {
+            const ok = new RegExp(i.re, 'i').test(text);
+            return <div key={i.text} className={`small ${ok ? 'ok-line' : 'bad-line'}`}>{ok ? '✅' : '❔'} {i.text}</div>;
+          })}
+          <div className="small muted">❔ means I could not find it in your words. Maybe you said it differently: read the model answer and judge yourself.</div>
+          <div className="small"><strong>Model answer:</strong> {words.model}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function ChallengePage({ challenge: c, nav }: { challenge: Challenge; nav: Nav }) {
   const { challenge: getP, patchChallenge, addMistake, progress } = useProgress();
   const p = getP(c.id);
@@ -66,7 +91,7 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
   const [viewKey, setViewKey] = useState(0);
   const [mergeProblems, setMergeProblems] = useState<MergeProblem[] | null>(null);
   const issues = useMemo(() => {
-    const base = [...validateFA(machine), ...checkConstraints(machine, c.constraints)];
+    const base = [...(c.kind === 'PDA' ? validatePDA(machine) : validateFA(machine)), ...checkConstraints(machine, c.constraints)];
     // in a full product grid, unreachable pairs are normal
     return c.product && active === 'C' ? base.map((i) => (i.text.endsWith('can never be reached from the start state.') ? { ...i, level: 'info' as const, text: i.text + ' (fine in a product grid)' } : i)) : base;
   }, [machine, c, active]);
@@ -87,7 +112,9 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
       ? { status: 'invalid', issues: broken }
       : reference && active === 'C'
         ? gradeEquivalence(machine, reference)
-        : gradeFA(machine, part.predicate, c.maxLen ?? 12);
+        : c.kind === 'PDA'
+          ? (gradePDA(machine, part.predicate, c.maxLen ?? 10) as GradeResult)
+          : gradeFA(machine, part.predicate, c.maxLen ?? 12);
     setResults((x) => ({ ...x, [active]: r }));
     if (r.status === 'wrong') {
       patchChallenge(part.pid, { attempts: pp.attempts + 1 });
@@ -173,6 +200,7 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
           <div className="card-title">🎓 What to write in the exam</div>
           <Rich text={c.examTip} />
         </div>
+        {c.words && <WordsCard words={c.words} />}
         <div className="row">
           <button onClick={() => (p.solutionShown || p.solved || part.key !== 'C' ? setShowSolution(true) : setConfirmSolution(true))}>
             👀 Show solution{parts.length > 1 ? ` (${part.key === 'C' ? 'combined' : 'DFA ' + part.key})` : ''}
@@ -237,7 +265,11 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
               <div className="card-title">🔎 Live check</div>
               <IssuesList issues={issues} />
             </div>
-            <TestPanel machine={machine} onHighlight={setHl} request={play} suggestions={[...part.examples.yes.slice(0, 2), ...part.examples.no.slice(0, 2)]} />
+            {c.kind === 'PDA' ? (
+              <PdaTestPanel machine={machine} onHighlight={setHl} request={play} suggestions={[...part.examples.yes.slice(0, 2), ...part.examples.no.slice(0, 2)]} />
+            ) : (
+              <TestPanel machine={machine} onHighlight={setHl} request={play} suggestions={[...part.examples.yes.slice(0, 2), ...part.examples.no.slice(0, 2)]} />
+            )}
             <button className="primary big-btn" onClick={grade} disabled={!machine.states.length}>
               🎯 Grade {parts.length > 1 ? (part.key === 'C' ? 'the combined machine' : `DFA ${part.key}`) : 'my machine'}
             </button>

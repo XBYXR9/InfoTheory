@@ -320,3 +320,14 @@ label.check { flex-direction: row; align-items: center; color: var(--text); }
 .cnf-step { border-left: 3px solid var(--accent); padding: 4px 12px; margin: 10px 0; }
 .grammar-out { background: #0f1520; padding: 8px; border-radius: 6px; white-space: pre-wrap; }
 .grammar-lab { max-width: 1100px; }
+
+/* ---------- PDA ---------- */
+.pda-view { display: flex; gap: 14px; align-items: flex-start; margin: 8px 0; }
+.pda-view > div:first-child { flex: 1; }
+.tape span { display: inline-block; min-width: 18px; text-align: center; padding: 2px 3px; border-bottom: 2px solid transparent; }
+.tape span.read { color: var(--muted); }
+.tape span.head { border-bottom-color: #ffd27a; color: #ffd27a; }
+.stack { display: flex; flex-direction: column; align-items: center; min-width: 64px; }
+.stack-cell { width: 44px; text-align: center; padding: 3px 0; margin: 1px 0; border: 1px solid #5b6b85; border-radius: 4px; background: #1a2232; }
+.stack-cell.top { border-color: #ffd27a; background: #3a2f12; }
+.stack-cell.empty { color: var(--muted); border-style: dashed; }

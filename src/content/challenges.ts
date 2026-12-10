@@ -4,6 +4,7 @@ import { Machine, MachineKind } from '../lib/types';
 import { buildDFA } from '../lib/build';
 import { substringDFA, binaryModDFA, binaryValueMod, balanceDFA, balanceOK } from '../lib/patterns';
 import { parseRegex, thompson } from '../lib/regex';
+import { buildPDA } from '../lib/pda';
 import { emptyMachine } from '../lib/types';
 import { buildNFA } from '../lib/build';
 import { Constraints } from '../lib/constraints';
@@ -39,9 +40,11 @@ export interface Challenge {
   regex?: { answer: string; fromDFA?: () => Machine };
   /** Grammar challenge: the student writes a context-free grammar. */
   grammar?: { answer: string };
+  /** "Describe it in words" exam mode: a model description and the key ideas graders look for. */
+  words?: { model: string; ideas: { text: string; re: string }[] };
 }
 
-export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert' | 'and' | 'or' | 'binary' | 'balance' | 'regex' | 'toregex' | 'cfg';
+export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert' | 'and' | 'or' | 'binary' | 'balance' | 'regex' | 'toregex' | 'cfg' | 'pda';
 
 export interface ChallengeGroup {
   id: ChallengeGroupId;
@@ -60,6 +63,7 @@ export const GROUPS: ChallengeGroup[] = [
   { id: 'balance', title: 'Prefix balance', emoji: '⚖️', blurb: 'Count the difference between 1s and 0s, but only while it stays small. Every prefix matters.' },
   { id: 'regex', title: 'Write a regular expression', emoji: '✍️', blurb: 'Type a regex for the language. Graded by exact equivalence: it must match every string, of any length.' },
   { id: 'cfg', title: 'Design a grammar', emoji: '🌳', blurb: 'Write a context-free grammar. Graded on every string up to length 10 (shorter for 3 letters).' },
+  { id: 'pda', title: 'Pushdown automata', emoji: '🥞', blurb: 'An NFA plus a stack of plates. Graded on every string up to length 10, with the stack animated.' },
   { id: 'toregex', title: 'DFA to regex', emoji: '🔄', blurb: 'Here is a DFA, give an equivalent regex. The GNFA Lab shows the systematic way.' },
 ];
 
@@ -795,4 +799,130 @@ CHALLENGES.push(
     think: '"or" means two separate grammars glued together with S -> first | second.',
     hints: ['Part 1: aⁿbⁿ followed by any c\'s. Part 2: any a\'s followed by bⁿcⁿ.', 'S -> XC | AY, where X makes aⁿbⁿ, C makes c*, A makes a*, Y makes bⁿcⁿ.', 'S -> XC | AY, X -> aXb | ε, C -> cC | ε, A -> aA | ε, Y -> bYc | ε'],
   }, ['a', 'b', 'c'], 7),
+);
+
+// ---------------------------------------------------------------------------
+// Phase 6c: pushdown automata
+// ---------------------------------------------------------------------------
+
+const PDA_TIP =
+  'In the exam: draw the PDA with labels "read, pop → push", mark the bottom of the stack with $ first, and write one sentence per state (e.g. "q2: push a 0 for every 0 read"). Then describe the idea in words: what goes on the stack, when it is popped, when you accept.';
+
+type PdaSpec = Parameters<typeof buildPDA>[0];
+
+function pdaChallenge(
+  id: string,
+  title: string,
+  spec: PdaSpec,
+  pred: (w: string) => boolean,
+  text: { task: string; think: string; hints: [string, string, string]; model: string; ideas: [string, string][] },
+  maxLen = 10,
+): Challenge {
+  return {
+    id,
+    group: 'pda',
+    title,
+    kind: 'PDA',
+    alphabet: spec.alphabet,
+    task: text.task,
+    think: text.think,
+    hints: text.hints,
+    examTip: PDA_TIP,
+    examples: autoExamples(pred, spec.alphabet.length > 2 ? 5 : 6, 4, spec.alphabet),
+    predicate: pred,
+    solution: () => buildPDA(spec),
+    maxLen,
+    words: { model: text.model, ideas: text.ideas.map(([t, re]) => ({ text: t, re })) },
+  };
+}
+
+const PUSH_POP_IDEAS: [string, string][] = [
+  ['Mark the bottom of the stack (e.g. with $)', 'bottom|\\$|marker'],
+  ['Push something for each symbol of the first part', 'push'],
+  ['Pop one for each symbol of the second part', 'pop'],
+  ['Accept when the stack is back to the bottom marker and the input is used up', 'accept|empty|bottom'],
+];
+
+CHALLENGES.push(
+  pdaChallenge('pda-0n1n', '0ⁿ1ⁿ with a stack', {
+    alphabet: B, start: 's',
+    states: [['s', 'Start (ε is fine)', true], ['p', 'Pushing one 0 per 0 read'], ['q', 'Popping one 0 per 1 read'], ['f', 'Every 0 was matched', true]],
+    edges: [['s', 'ε,ε->$', 'p'], ['p', '0,ε->0', 'p'], ['p', '1,0->ε', 'q'], ['q', '1,0->ε', 'q'], ['q', 'ε,$->ε', 'f']],
+  }, (w) => { const m = blocks(w); return !!m && m[1].length === m[2].length; }, {
+    task: 'Draw a PDA for **{ 0ⁿ1ⁿ | n ≥ 0 }**.',
+    think: 'The stack is a pile of plates. Put a plate on for each 0, take one off for each 1. Empty pile at the end = match.',
+    hints: ['First push a bottom marker $ (ε, ε → $), so you can tell when the pile is empty.', 'Loop 0, ε → 0 while reading 0s. Switch to a popping state with 1, 0 → ε.', 'States s → p (push 0s) → q (pop on 1s) → f via ε, $ → ε. s and f accepting.'],
+    model: 'Push $ first. For every 0 push a 0. On the first 1 switch to popping: pop a 0 for every 1. When only $ is left, pop it and accept. A 0 after a 1, or a missing 0, gets stuck.',
+    ideas: PUSH_POP_IDEAS,
+  }),
+  pdaChallenge('pda-0n12n', 'Two 1s per 0', {
+    alphabet: B, start: 's',
+    states: [['s', 'Start (ε is fine)', true], ['p', 'Pushing two A per 0'], ['q', 'Popping one A per 1'], ['f', 'All matched', true]],
+    edges: [['s', 'ε,ε->$', 'p'], ['p', '0,ε->AA', 'p'], ['p', '1,A->ε', 'q'], ['q', '1,A->ε', 'q'], ['q', 'ε,$->ε', 'f']],
+  }, (w) => { const m = blocks(w); return !!m && 2 * m[1].length === m[2].length; }, {
+    task: 'Draw a PDA for **{ 0ⁿ1²ⁿ | n ≥ 0 }**.',
+    think: 'Same plates idea. Either push two plates per 0, or pop one plate per two 1s.',
+    hints: ['You may push a whole string: 0, ε → AA pushes two plates at once.', 'Then pop one A per 1.', 'Like 0ⁿ1ⁿ, but the loop on p is 0, ε → AA.'],
+    model: 'Push $. For every 0 push two A. For every 1 pop one A. Accept when $ is on top and the input is finished.',
+    ideas: [['Mark the bottom of the stack', 'bottom|\\$|marker'], ['Push TWO symbols per 0 (or pop one per two 1s)', 'two|2|twice|double'], ['Pop for the 1s', 'pop'], ['Accept at the bottom marker', 'accept|empty|bottom']],
+  }),
+  pdaChallenge('pda-0i1j', 'At most as many 0s as 1s', {
+    alphabet: B, start: 's',
+    states: [['s', 'Start (ε is fine)', true], ['p', 'Pushing 0s'], ['q', 'Reading 1s: pop a 0, or ignore extra 1s'], ['f', 'Done', true]],
+    edges: [['s', 'ε,ε->$', 'p'], ['p', '0,ε->0', 'p'], ['p', 'ε,ε->ε', 'q'], ['q', '1,0->ε|1,$->$', 'q'], ['q', 'ε,$->ε', 'f']],
+  }, (w) => { const m = blocks(w); return !!m && m[1].length <= m[2].length; }, {
+    task: 'Draw a PDA for **{ 0ⁱ1ʲ | i ≤ j }**.',
+    think: 'Every 0 needs a 1, but extra 1s are allowed once all the 0s are used up.',
+    hints: ['Push the 0s as usual, then move to a reading state with ε, ε → ε.', 'In the reading state, a 1 pops a 0. If only $ is left, a 1 is an extra: 1, $ → $ keeps the stack as it is.', 'Accept with ε, $ → ε when everything is matched.'],
+    model: 'Push $, then a 0 for every 0. Then for each 1: pop a 0 if there is one, otherwise (only $ left) just read it. Accept when only $ remains: every 0 got its 1.',
+    ideas: [['Mark the bottom of the stack', 'bottom|\\$|marker'], ['Push for every 0', 'push'], ['Pop a 0 for a 1', 'pop'], ['Extra 1s are read without popping once the 0s are gone', 'extra|more|ignore|only \\$|left'], ['Accept at the bottom marker', 'accept|bottom']],
+  }),
+  pdaChallenge('pda-marked-pal', 'w#wᴿ (marked middle)', {
+    alphabet: ['0', '1', '#'], start: 's',
+    states: [['s', 'Start'], ['p', 'Pushing the first half'], ['q', 'Matching the second half'], ['f', 'Matched everything', true]],
+    edges: [['s', 'ε,ε->$', 'p'], ['p', '0,ε->0|1,ε->1', 'p'], ['p', '#,ε->ε', 'q'], ['q', '0,0->ε|1,1->ε', 'q'], ['q', 'ε,$->ε', 'f']],
+  }, (w) => { const i = w.indexOf('#'); if (i < 0 || w.indexOf('#', i + 1) >= 0) return false; return w.slice(0, i) === [...w.slice(i + 1)].reverse().join(''); }, {
+    task: 'Draw a PDA for **{ w#wᴿ | w ∈ {0,1}* }**: a string, a #, then the same string backwards.',
+    think: 'A stack gives things back in reverse order. That is exactly what wᴿ needs!',
+    hints: ['Push every symbol you read before the #.', 'The # switches to matching: pop the same symbol you read.', 'p: 0,ε→0 and 1,ε→1; p -#,ε→ε-> q; q: 0,0→ε and 1,1→ε; q -ε,$→ε-> f.'],
+    model: 'Push $. Push each symbol until the #. After the #, each symbol must equal the top of the stack, which is popped. Accept when only $ is left and the input is finished.',
+    ideas: [['Mark the bottom of the stack', 'bottom|\\$|marker'], ['Push the symbols of the first half', 'push'], ['The # switches from pushing to popping', '#|switch|middle'], ['Pop only if the symbol matches the top', 'match|same|equal'], ['Accept at the bottom marker', 'accept|bottom']],
+  }, 8),
+  pdaChallenge('pda-even-pal', 'Even palindromes wwᴿ (guess the middle)', {
+    alphabet: B, start: 's',
+    states: [['s', 'Start (ε is fine)', true], ['p', 'Pushing the first half'], ['q', 'Matching the second half'], ['f', 'Matched everything', true]],
+    edges: [['s', 'ε,ε->$', 'p'], ['p', '0,ε->0|1,ε->1', 'p'], ['p', 'ε,ε->ε', 'q'], ['q', '0,0->ε|1,1->ε', 'q'], ['q', 'ε,$->ε', 'f']],
+  }, (w) => w.length % 2 === 0 && w === [...w].reverse().join(''), {
+    task: 'Draw a PDA for **{ wwᴿ | w ∈ {0,1}* }** (even-length palindromes). There is no # this time!',
+    think: 'You do not know where the middle is. A PDA may GUESS (nondeterminism), like an NFA.',
+    hints: ['Take w#wᴿ and replace the # arrow by an ε-arrow.', 'p -ε,ε→ε-> q is the guess "this is the middle".', 'If the guess is wrong that branch gets stuck, but the right guess accepts.'],
+    model: 'Push $, then push symbols. Nondeterministically guess the middle with an ε-move, then pop one matching symbol per symbol read. Accept when only $ is left. Some branch guesses the middle correctly.',
+    ideas: [['Mark the bottom of the stack', 'bottom|\\$|marker'], ['Push the first half', 'push'], ['Guess the middle nondeterministically', 'guess|nondetermin'], ['Pop matching symbols', 'match|pop'], ['Accept at the bottom marker', 'accept|bottom']],
+  }),
+  pdaChallenge('pda-equal', 'Equally many 0s and 1s', {
+    alphabet: B, start: 's',
+    states: [['s', 'Start (ε is fine)', true], ['p', 'Stack holds the surplus of 0s or of 1s'], ['f', 'No surplus left', true]],
+    edges: [['s', 'ε,ε->$', 'p'], ['p', '0,$->0$|0,0->00|0,1->ε|1,$->1$|1,1->11|1,0->ε', 'p'], ['p', 'ε,$->ε', 'f']],
+  }, (w) => count(w, '0') === count(w, '1'), {
+    task: 'Draw a PDA for **{ w ∈ {0,1}* | #₀(w) = #₁(w) }** (in any order, like 0110 or 1001).',
+    think: 'The stack holds the SURPLUS: some 0s (more 0s so far) or some 1s (more 1s so far), never both.',
+    hints: ['Reading a 0: if a 1 is on top, they cancel (pop it). Otherwise push a 0.', 'Reading a 1: the mirror image. Use the $ to know the stack is "empty".', 'One working state p with six loops: 0,$→0$  0,0→00  0,1→ε  1,$→1$  1,1→11  1,0→ε; accept via ε,$→ε.'],
+    model: 'Push $. The stack holds the surplus symbols. A symbol that is different from the top cancels it (pop), otherwise it is pushed. Accept when only $ is left: no surplus, so equal counts.',
+    ideas: [['Mark the bottom of the stack', 'bottom|\\$|marker'], ['The stack stores the surplus (the difference)', 'surplus|more|differen|extra'], ['Different symbols cancel (pop)', 'cancel|pop'], ['Same symbols are pushed', 'push'], ['Accept when only the marker is left', 'accept|bottom|only']],
+  }),
+  pdaChallenge('pda-brackets', 'Balanced brackets', {
+    alphabet: ['(', ')'], start: 's',
+    states: [['s', 'Start (ε is fine)', true], ['p', 'One ( on the stack per unclosed bracket'], ['f', 'Everything closed', true]],
+    edges: [['s', 'ε,ε->$', 'p'], ['p', '(,ε->(|),(->ε', 'p'], ['p', 'ε,$->ε', 'f']],
+  }, (w) => {
+    let d = 0;
+    for (const ch of w) { d += ch === '(' ? 1 : -1; if (d < 0) return false; }
+    return d === 0;
+  }, {
+    task: 'Draw a PDA for the **correctly nested brackets** over { (, ) }.',
+    think: 'This is how compilers check brackets: every ( goes on the stack, every ) removes one.',
+    hints: ['Push $ first.', 'Loop (, ε → ( and ), ( → ε on one state.', 'Accept with ε, $ → ε. A ) with only $ on top gets stuck, which is what we want.'],
+    model: 'Push $. Push a ( for every (. For every ) pop a (. If a ) comes when only $ is left, the branch is stuck. Accept when only $ is left at the end.',
+    ideas: [['Mark the bottom of the stack', 'bottom|\\$|marker'], ['Push for every (', 'push'], ['Pop for every )', 'pop'], ['Accept when everything is closed (only the marker left)', 'accept|bottom|closed']],
+  }),
 );

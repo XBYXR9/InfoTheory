@@ -53,6 +53,12 @@ Everything requested so far, in build order. Tick items off as they ship.
 - [x] Lessons: CFGs and parse trees, Chomsky normal form
 - [x] Desktop shortcut with an app icon (npm run shortcut)
 
+## Phase 6c: pushdown automata (done)
+- [x] PDA pen: arrow labels "read, pop → push" (eps, ->, / accepted), several moves per arrow with ;, quick-pick chips
+- [x] Nondeterministic simulation (BFS over configurations, stack-height and step caps for ε-loops), stack animation in the test panel
+- [x] 7 PDA challenges graded on every string up to length 10, each with a "describe it in words" key-ideas check
+- [x] PDAs in the Sandbox, PDA tasks in Exam Mode, PDA lesson with a live demo
+
 ## Original spec, remaining phases
 2. (done above) NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
 3. (done above) **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges

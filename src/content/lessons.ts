@@ -5,6 +5,7 @@ import { substringDFA, binaryModDFA, balanceDFA } from '../lib/patterns';
 import { parseRegex, thompson } from '../lib/regex';
 import { buildNFA } from '../lib/build';
 import { libraryNFA } from './nfaLibrary';
+import { buildPDA } from '../lib/pda';
 import { smallDFA } from './dfaLibrary';
 import { complement, product } from '../lib/constructions';
 import type { Route } from '../App';
@@ -586,10 +587,54 @@ LESSONS.push(
       },
     ],
   },
+  {
+    id: 'pda',
+    emoji: '🥞',
+    title: 'Pushdown automata',
+    summary: 'An NFA with a stack of plates: it can count, so it recognizes exactly the context-free languages.',
+    steps: [
+      {
+        heading: 'A stack of plates',
+        blocks: [
+          { t: 'say', text: 'A DFA has no memory except its state, so it can not count 0s to match them with 1s. 🍽️ Give it a stack of plates: it may put a plate on top (push), take the top one off (pop), and only ever look at the top.' },
+          { t: 'say', text: 'Each arrow now says three things: what it reads, what it pops, what it pushes. If the pop does not match the top plate, the arrow can not be used.' },
+          { t: 'formal', text: 'Label `a, X → YZ`: read a, pop X, push YZ (Y ends up on top).\n`ε` in any place means "nothing": `ε, ε → $` reads nothing, pops nothing, pushes $.\nA PDA is nondeterministic, like an NFA. It accepts if SOME computation reads the whole input and ends in an accepting state.' },
+          { t: 'quiz', q: 'The stack is AB (A on top). The PDA uses the arrow 1, A → CD. What is the stack afterwards?', options: ['CDB', 'ABCD', 'CDAB', 'DCB'], answer: 0, why: 'Pop A (leaves B), then push CD with C on top: CDB.' },
+        ],
+      },
+      {
+        heading: 'Worked example: 0ⁿ1ⁿ',
+        blocks: [
+          { t: 'example', title: 'The recipe', text: '1. Push a bottom marker $ so you can see when the pile is empty.\n2. For every 0, push a 0.\n3. For every 1, pop a 0.\n4. When $ is on top again, pop it and accept.' },
+          {
+            t: 'demo',
+            machine: () =>
+              buildPDA({
+                alphabet: ['0', '1'],
+                start: 's',
+                states: [['s', 'Start (ε is fine)', true], ['p', 'Pushing one 0 per 0 read'], ['q', 'Popping one 0 per 1 read'], ['f', 'Every 0 was matched', true]],
+                edges: [['s', 'ε,ε->$', 'p'], ['p', '0,ε->0', 'p'], ['p', '1,0->ε', 'q'], ['q', '1,0->ε', 'q'], ['q', 'ε,$->ε', 'f']],
+              }),
+            caption: 'Press Run and watch the stack on the right grow and shrink.',
+            tryStrings: ['0011', '000111', '001', '0101'],
+          },
+          { t: 'tip', text: 'Exam habit: always start with ε, ε → $. Without a bottom marker a PDA can not tell that its stack is empty.' },
+        ],
+      },
+      {
+        heading: 'Guessing the middle',
+        blocks: [
+          { t: 'say', text: 'For palindromes like 0110 the PDA does not know where the middle is. No problem: like an NFA it may guess! 🎲 One branch guesses each position, and only the right guess survives.' },
+          { t: 'formal', text: 'PDAs (nondeterministic) recognize exactly the context-free languages: CFG ⇔ PDA.\nDeterministic PDAs are weaker: wwᴿ needs the guess.' },
+          { t: 'quiz', q: 'Which language can a PDA NOT recognize?', options: ['0ⁿ1ⁿ', 'wwᴿ', '0ⁿ1ⁿ2ⁿ', 'balanced brackets'], answer: 2, why: 'One stack can match one pair of counts. 0ⁿ1ⁿ2ⁿ needs two comparisons, and it is not context-free (pumping lemma for CFLs).' },
+          { t: 'goto', route: { name: 'challenges' }, title: '🥞 Your turn', text: 'The "Pushdown automata" group in Challenges has 7 PDAs to draw, each with a "describe it in words" check.', button: 'Open Challenges →' },
+        ],
+      },
+    ],
+  },
 );
 
 export const UPCOMING_LESSONS = [
-  'Pushdown automata',
   'Turing machines and decidability',
 ];
 

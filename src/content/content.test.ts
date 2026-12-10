@@ -8,6 +8,7 @@ import { validateFA } from '../lib/validate';
 import { gradeEquivalence } from '../lib/grader';
 import { checkConstraints } from '../lib/constraints';
 import { gradeGrammar, parseGrammar } from '../lib/cfg';
+import { gradePDA, validatePDA } from '../lib/pda';
 
 describe('every challenge solution is correct', () => {
   for (const c of CHALLENGES.filter((x) => x.grammar)) {
@@ -18,7 +19,18 @@ describe('every challenge solution is correct', () => {
       for (const w of c.examples.no) expect(c.predicate(w === 'ε' ? '' : w)).toBe(false);
     });
   }
-  for (const c of CHALLENGES.filter((x) => !x.grammar)) {
+  for (const c of CHALLENGES.filter((x) => x.kind === 'PDA' && !x.grammar)) {
+    it(c.id, () => {
+      const sol = c.solution();
+      expect(validatePDA(sol).filter((i) => i.level !== 'info')).toEqual([]);
+      expect(gradePDA(sol, c.predicate, c.maxLen ?? 10).status).toBe('correct');
+      for (const w of c.examples.yes) expect(c.predicate(w === 'ε' ? '' : w)).toBe(true);
+      for (const w of c.examples.no) expect(c.predicate(w === 'ε' ? '' : w)).toBe(false);
+      for (const s of sol.states) expect(s.meaning.length).toBeGreaterThan(0);
+      for (const idea of c.words!.ideas) expect(new RegExp(idea.re, 'i').test(c.words!.model), idea.text).toBe(true);
+    });
+  }
+  for (const c of CHALLENGES.filter((x) => !x.grammar && x.kind !== 'PDA')) {
     it(c.id, () => {
       const sol = c.solution();
       // a full product grid may contain unreachable pairs; that is fine (and expected on paper)
