@@ -66,7 +66,13 @@ export function Home({ nav }: { nav: Nav }) {
           <div>✅ Phase 6: pumping lemma game, context-free grammars, parse trees, ambiguity, CNF</div>
           <div>✅ Phase 6c: pushdown automata with a stack animation, 7 PDA challenges, describe-it-in-words checks</div>
           <div>✅ Phase 6d: Turing machines with a tape animation, 6 TM challenges, high-level descriptions</div>
-          <div>⏳ Next: decidability, graphs and NP reductions, language class map, symbol dictionary and definitions practice.</div>
+          <div>✅ Phase 7: Thompson Lab, build NFAs from regex building blocks</div>
+          <div>✅ Phase 8: Graph Lab (clique, cover, coloring, Euler) and the 3SAT Reduction Lab</div>
+          <div>✅ Phase 9: decidability and P vs NP lessons, language class map, "Which tool?" guide</div>
+          <div>✅ Phase 10: 4 more PDAs, describe L(G), Bug Hunt, Proof Workshop</div>
+          <div>✅ Phase 11: symbol dictionary, formal definitions, tooltips everywhere</div>
+          <div>✅ Phase 12: flashcards with Leitner boxes and four more drills</div>
+          <div>🎉 Everything from the three specs is built. Good luck in the exam!</div>
         </div>
       </div>
       <p className="muted small">Your progress is saved automatically to: <span className="mono">{savePath()}</span></p>

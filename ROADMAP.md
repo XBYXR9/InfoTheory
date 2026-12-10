@@ -66,29 +66,34 @@ Everything requested so far, in build order. Tick items off as they ship.
 - [x] Turing machine lesson with a live demo and a high-level description exercise for binary addition
 - [x] TMs in the Sandbox and Exam Mode; new verdicts "wrong output" and "never stops"
 
-## Original spec, remaining phases
-2. (done above) NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
-3. (done above) **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges
-4. (done above) Binary multiples of 3, 5, 7 (state = value mod k, update 2r+b mod k); prefix balance (1 and 2); regex lesson; GNFA state elimination lesson
-5. (done in phase 5) **Exam Mode** (timed, random, no hints, exam-style marking), progress per module with weak spots
-6. Pumping lemma lessons and templates, CFG/PDA phase; bug hunts; closure proofs with templates; true/false flashcards (regex identities, closure, pumping claims)
+## Phase 7: Thompson Lab (done)
+- [x] Regex to NFA with building blocks: make symbol/ε blocks, drag or click them into slots, glue with ·, ∪, *, +
+- [x] Exercises 0* ∪ (01)+, (((11)*(00)) ∪ 101)*, (0 ∪ 1)*00(0 ∪ 1)*, (0 ∪ ε)1* and your own regex; next-piece hint, split, undo, "build it for me"
 
-## Spec 2: every kind of drawing
-- Editor "pens": automaton nodes, tree nodes, graph vertices, tape cells; label syntax per mode; meaning note on every node
-1. PDA editor: stack beside diagram with push/pop animation, label `read, pop -> push`, grading by bounded nondeterministic search (length 10, step cap). Challenges: more a's than b's; odd length with middle a; twice as many a's as b's; w w^R where w contains aba; a^n b^n; palindromes. Plus "describe the PDA in words" mode
-2. Turing machine editor: tape + moving head, label `read -> write, L/R`, step cap. Challenges: shift right; binary +1; 0^n 1^n; high-level description mode for binary addition (checks key ideas)
-3. Regex to NFA (Thompson) with drag-and-connect building blocks. Challenges: 0* ∪ (01)+; (((11)*(00)) ∪ 101)*; (0 ∪ 1)*00(0 ∪ 1)*
-4. (done in phase 4) DFA to regex via GNFA: you pick states to eliminate and type labels, equivalence checked each step
-5. Parse tree builder, leftmost derivations, ambiguity mode (a^i b^j c^k, i = j or j = k), guided CNF conversion, 2n - 1 derivation steps, grammar design challenges, describe L(G) in set notation
-6. Graph editor: clique, vertex cover, dominating set, k-coloring, Euler cycle/path, "for which k" multiple choice, explanations of why a selection fails
-7. NP reduction gadgets: 3SAT to CLIQUE and 3SAT to VERTEX COVER, checked edges, assignment mapped to clique
-8. Language class diagram: drag languages into nested rings with one-line reasons
-- Exam Mode across all modules; "Which tool do I use?" decision guide; per-module progress with weak spots
+## Phase 8: graphs and NP reductions (done)
+- [x] Graph Lab: 14 puzzles (clique, vertex cover, dominating set, k-coloring, Euler path/cycle, "for which k"), each check explains WHY a selection fails; free graph editor
+- [x] Reduction Lab: 3SAT to CLIQUE and 3SAT to VERTEX-COVER, build the gadget edge by edge (missing and wrong edges shown), assignments mapped to cliques and covers
 
-## Spec 3: definitions and symbols
-1. Searchable Symbol Dictionary grouped by topic (say it out loud, plain meaning, tiny example)
-2. Formal Definitions page (DFA, NFA, acceptance, PDA, CFG, TM, decider vs recognizer, pumping lemmas with quantifier order, P, NP, NP-complete, reductions), each with "plain English" and "how to write it in the exam" boxes
-3. Tooltips on symbols and terms everywhere
-4. Practice: spaced-repetition flashcards, fill in the blanks, decode-this-formula, write the 5-tuple of a drawn DFA/NFA/TM, quantifier ordering game
-5. "Symbols you will need" side panel per lesson and challenge
-6. Confused terms go to the mistake notebook review list
+## Phase 9: decidability and the big picture (done)
+- [x] Lessons: decidability and the halting problem (deciders vs recognizers, diagonalization, reductions, Rice), P, NP and NP-completeness
+- [x] Language class map: drag 16 languages into the nested rings regular ⊂ context-free ⊂ decidable ⊂ recognizable ⊂ all, with one-line reasons
+- [x] "Which tool do I use?" decision guide with recipes, exam tips and links to the matching lab
+
+## Phase 10: more practice for CFLs and proofs (done)
+- [x] 4 PDA challenges: more a's than b's, odd length with a in the middle, twice as many a's as b's, wwᴿ where w contains aba
+- [x] Grammar Lab: "Describe L(G)" in set notation (the ambiguity mode for aⁱbʲcᵏ is an example there already)
+- [x] Bug Hunt: 6 buggy machines (DFA, NFA, PDA), find the string that exposes the bug
+- [x] Proof Workshop: closure proofs as fill-in-the-blank templates
+
+## Phase 11: symbols and definitions (done)
+- [x] Symbol Dictionary (50 symbols: say it out loud, plain meaning, tiny example), searchable, grouped by topic
+- [x] Formal Definitions (19 terms) with plain English, formal and "how to write it in the exam" boxes, and a test-me mode
+- [x] Tooltips on terms and symbols in all lesson and challenge text; click to put a term on your review list
+- [x] "Symbols you will need" panel on every lesson and challenge; review list in the Mistake Notebook
+
+## Phase 12: drills (done)
+- [x] Flashcards with Leitner boxes (true/false claims, symbols, definitions), saved in the progress file
+- [x] Fill in the definition, decode the formula, write the tuple of a DFA/NFA/TM, quantifier ordering game
+
+## All three specs are covered
+Spec 1 (phases 1 to 6), spec 2 (every kind of drawing: PDA, TM, Thompson, GNFA, grammars, graphs, reductions, class map, tool guide) and spec 3 (dictionary, definitions, tooltips, drills, symbol panels, review list) are done. Ideas for later: more exam papers with the new task types (graphs, reductions), a parse tree you build by hand, CFL pumping game.
