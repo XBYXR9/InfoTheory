@@ -28,10 +28,17 @@ Everything requested so far, in build order. Tick items off as they ship.
 - [x] Merge Lab: pick any two small DFAs, AND or OR, empty grid, checks, auto-solve animation
 - [x] Arrow labels drawn above meaning notes; wider product grids
 
+## Phase 4: numbers, balance, regex (done)
+- [x] Binary multiples (2, 3, 4, 5 and remainder 1 mod 3) with the 2r+b rule; prefix balance challenges (4)
+- [x] Regex parser (∪ or |, *, +, ε, ∅), printer, Thompson construction, exact regex equivalence
+- [x] 7 "write a regex" challenges and 5 "DFA to regex" challenges, graded by exact equivalence, regex shown live as an NFA
+- [x] GNFA Lab: pick the state to remove, type every new label, each label checked by meaning, final regex verified
+- [x] Lessons: counting tricks (remainders, balance), regular expressions, the GNFA method
+
 ## Original spec, remaining phases
 2. (done above) NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
 3. (done above) **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges
-4. Binary multiples of 3, 5, 7 (state = value mod k, update 2r+b mod k); prefix balance (1 and 2); regex lesson; GNFA state elimination lesson
+4. (done above) Binary multiples of 3, 5, 7 (state = value mod k, update 2r+b mod k); prefix balance (1 and 2); regex lesson; GNFA state elimination lesson
 5. **Exam Mode** (timed, random, no hints, exam-style marking), progress per module with weak spots
 6. Pumping lemma lessons and templates, CFG/PDA phase; bug hunts; closure proofs with templates; true/false flashcards (regex identities, closure, pumping claims)
 
@@ -40,7 +47,7 @@ Everything requested so far, in build order. Tick items off as they ship.
 1. PDA editor: stack beside diagram with push/pop animation, label `read, pop -> push`, grading by bounded nondeterministic search (length 10, step cap). Challenges: more a's than b's; odd length with middle a; twice as many a's as b's; w w^R where w contains aba; a^n b^n; palindromes. Plus "describe the PDA in words" mode
 2. Turing machine editor: tape + moving head, label `read -> write, L/R`, step cap. Challenges: shift right; binary +1; 0^n 1^n; high-level description mode for binary addition (checks key ideas)
 3. Regex to NFA (Thompson) with drag-and-connect building blocks. Challenges: 0* ∪ (01)+; (((11)*(00)) ∪ 101)*; (0 ∪ 1)*00(0 ∪ 1)*
-4. DFA to regex via GNFA: you pick states to eliminate and type labels, equivalence checked each step
+4. (done in phase 4) DFA to regex via GNFA: you pick states to eliminate and type labels, equivalence checked each step
 5. Parse tree builder, leftmost derivations, ambiguity mode (a^i b^j c^k, i = j or j = k), guided CNF conversion, 2n - 1 derivation steps, grammar design challenges, describe L(G) in set notation
 6. Graph editor: clique, vertex cover, dominating set, k-coloring, Euler cycle/path, "for which k" multiple choice, explanations of why a selection fails
 7. NP reduction gadgets: 3SAT to CLIQUE and 3SAT to VERTEX COVER, checked edges, assignment mapped to clique

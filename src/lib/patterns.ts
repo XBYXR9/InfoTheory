@@ -47,3 +47,46 @@ export function endsWithDFA(p: string, alphabet: string[]): Machine {
   }
   return buildDFA({ alphabet, start: name(0), states, delta });
 }
+
+/**
+ * DFA reading a binary number (most significant bit first) that accepts when value mod n is in `targets`.
+ * State r means "the bits so far are a number with remainder r". Reading b: r -> (2r + b) mod n.
+ * ε counts as the number 0.
+ */
+export function binaryModDFA(n: number, targets: number[] = [0]): Machine {
+  const states: StateSpec[] = [];
+  const delta: Record<string, Record<string, string>> = {};
+  for (let r = 0; r < n; r++) {
+    states.push([`r${r}`, `Number so far has remainder ${r} when divided by ${n}`, targets.includes(r)]);
+    delta[`r${r}`] = { 0: `r${(2 * r) % n}`, 1: `r${(2 * r + 1) % n}` };
+  }
+  return buildDFA({ alphabet: ['0', '1'], start: 'r0', states, delta });
+}
+
+export const binaryValueMod = (w: string, n: number) => [...w].reduce((r, b) => (2 * r + Number(b)) % n, 0);
+
+/**
+ * Prefix balance: d = (#1 - #0) of the prefix read so far must stay within [lo, hi] for EVERY prefix.
+ * If `end` is given, the final balance must also equal it.
+ */
+export function balanceDFA(lo: number, hi: number, end?: number): Machine {
+  const name = (d: number) => (d < 0 ? `m${-d}` : `b${d}`);
+  const states: StateSpec[] = [];
+  const delta: Record<string, Record<string, string>> = {};
+  for (let d = lo; d <= hi; d++) {
+    states.push([name(d), `Every prefix so far is fine; #1 - #0 = ${d}`, end === undefined ? true : d === end]);
+    delta[name(d)] = { 0: d - 1 < lo ? 'dead' : name(d - 1), 1: d + 1 > hi ? 'dead' : name(d + 1) };
+  }
+  states.push(['dead', 'Some prefix broke the rule: reject forever', false]);
+  delta.dead = { 0: 'dead', 1: 'dead' };
+  return buildDFA({ alphabet: ['0', '1'], start: name(0), states, delta });
+}
+
+export function balanceOK(w: string, lo: number, hi: number, end?: number): boolean {
+  let d = 0;
+  for (const c of w) {
+    d += c === '1' ? 1 : -1;
+    if (d < lo || d > hi) return false;
+  }
+  return end === undefined || d === end;
+}

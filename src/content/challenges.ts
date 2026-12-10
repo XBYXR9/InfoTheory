@@ -2,7 +2,8 @@
 // and a reference solution (tested to match the predicate).
 import { Machine, MachineKind } from '../lib/types';
 import { buildDFA } from '../lib/build';
-import { substringDFA } from '../lib/patterns';
+import { substringDFA, binaryModDFA, binaryValueMod, balanceDFA, balanceOK } from '../lib/patterns';
+import { parseRegex, thompson } from '../lib/regex';
 import { buildNFA } from '../lib/build';
 import { Constraints } from '../lib/constraints';
 import { accepts, allStrings } from '../lib/fa';
@@ -33,9 +34,11 @@ export interface Challenge {
   reference?: () => Machine;
   /** Product construction challenge: draw DFA A, DFA B, then the combined machine. Ids from the DFA library. */
   product?: { op: ProductOp; a: string; b: string };
+  /** Regex challenge: the student types a regular expression instead of drawing. */
+  regex?: { answer: string; fromDFA?: () => Machine };
 }
 
-export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert' | 'and' | 'or';
+export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert' | 'and' | 'or' | 'binary' | 'balance' | 'regex' | 'toregex';
 
 export interface ChallengeGroup {
   id: ChallengeGroupId;
@@ -50,6 +53,10 @@ export const GROUPS: ChallengeGroup[] = [
   { id: 'convert', title: 'NFA to DFA', emoji: '🔁', blurb: 'The subset construction by hand. Graded by exact equivalence, not just short strings.' },
   { id: 'and', title: 'Product construction: AND', emoji: '🤝', blurb: 'Draw both small DFAs first, then run them side by side. Accept when BOTH accept.' },
   { id: 'or', title: 'Product construction: OR', emoji: '🔀', blurb: 'Same grid of pairs, different accepting states: accept when AT LEAST ONE accepts.' },
+  { id: 'binary', title: 'Binary numbers', emoji: '🔢', blurb: 'Read a number bit by bit and remember only the remainder. A classic exam favourite.' },
+  { id: 'balance', title: 'Prefix balance', emoji: '⚖️', blurb: 'Count the difference between 1s and 0s, but only while it stays small. Every prefix matters.' },
+  { id: 'regex', title: 'Write a regular expression', emoji: '✍️', blurb: 'Type a regex for the language. Graded by exact equivalence: it must match every string, of any length.' },
+  { id: 'toregex', title: 'DFA to regex', emoji: '🔄', blurb: 'Here is a DFA, give an equivalent regex. The GNFA Lab shows the systematic way.' },
 ];
 
 const count = (w: string, c: string) => [...w].filter((x) => x === c).length;
@@ -488,4 +495,218 @@ CHALLENGES.push(
     examples: { yes: ['ε', '0'], no: ['1', '00', '01', '10'] },
     hint3: 'Combined: the grid has 2 × 3 = 6 pairs, but only a few are reachable. Accepting pairs: those where A is in "read nothing" OR B is in "read exactly 0". (Exam bonus: notice the pairs with both parts dead can be merged into one dead state.)',
   }),
+);
+
+// ---------------------------------------------------------------------------
+// Phase 4: binary numbers, prefix balance, regular expressions
+// ---------------------------------------------------------------------------
+
+/** Picks a few short example strings in and out of the language (one per length where possible). */
+function autoExamples(pred: (w: string) => boolean, maxLen = 6, n = 4): { yes: string[]; no: string[] } {
+  const yes: string[] = [], no: string[] = [];
+  const seenYes = new Set<number>(), seenNo = new Set<number>();
+  for (const w of allStrings(B, maxLen)) {
+    const show = w === '' ? 'ε' : w;
+    if (pred(w)) {
+      if (yes.length < n && !seenYes.has(w.length)) { yes.push(show); seenYes.add(w.length); }
+    } else if (no.length < n && !seenNo.has(w.length)) { no.push(show); seenNo.add(w.length); }
+  }
+  return { yes, no };
+}
+
+const BIN_TIP =
+  'In the exam: one state per remainder r = 0, 1, ..., n-1, and write the rule "reading bit b in state r goes to (2r + b) mod n". Say that ε counts as the number 0. That one sentence explains every arrow.';
+
+function binaryChallenge(id: string, n: number, targets: number[], title: string, extra: { think?: string; hint3?: string; maxStates?: number } = {}): Challenge {
+  const pred = (w: string) => targets.includes(binaryValueMod(w, n));
+  return {
+    id,
+    group: 'binary',
+    title,
+    kind: 'DFA',
+    alphabet: B,
+    task: `Draw a DFA over {0,1} that reads a binary number (most significant bit first, leading zeros allowed) and accepts exactly when **${title.toLowerCase()}**. The empty string ε counts as the number 0.`,
+    think:
+      extra.think ??
+      `You can not remember the whole number (it can be huge). But you only need its **remainder mod ${n}**. So ${n} states: r0 ... r${n - 1}.`,
+    hints: [
+      'Appending a bit b to a binary number x gives the number 2x + b. (Example: 101 is 5, then 1011 is 2·5 + 1 = 11.)',
+      `So if x has remainder r, the new number has remainder (2r + b) mod ${n}. That is the arrow rule.`,
+      extra.hint3 ?? `States r0..r${n - 1}, start in r0 (ε is 0). From r go to (2r) mod ${n} on 0 and (2r + 1) mod ${n} on 1. Accept r${targets.join(', r')}.`,
+    ],
+    examTip: BIN_TIP,
+    examples: autoExamples(pred),
+    predicate: pred,
+    solution: () => binaryModDFA(n, targets),
+    constraints: { maxStates: extra.maxStates ?? n },
+  };
+}
+
+CHALLENGES.push(
+  binaryChallenge('bin-div2', 2, [0], 'The number is divisible by 2', {
+    think: 'Even numbers end in 0 in binary. But try the remainder method anyway: it works for every n, and here it gives 2 states.',
+  }),
+  binaryChallenge('bin-div3', 3, [0], 'The number is divisible by 3'),
+  binaryChallenge('bin-mod3-is1', 3, [1], 'The number leaves remainder 1 when divided by 3', {
+    hint3: 'Same three states as "divisible by 3". Only the accepting state changes: now r1 is the happy one.',
+  }),
+  binaryChallenge('bin-div4', 4, [0], 'The number is divisible by 4', {
+    think: 'The remainder method gives 4 states r0..r3. (Shortcut you may notice: divisible by 4 means "ends in 00 or is ε/0", but the remainder DFA is always correct.)',
+  }),
+  binaryChallenge('bin-div5', 5, [0], 'The number is divisible by 5'),
+);
+
+const BAL_TIP =
+  'In the exam: name each state after the current difference d = #1 - #0 and write "every prefix must keep d between ... and ...". Add ONE dead state for "a prefix broke the rule", with both arrows looping.';
+
+function balanceChallenge(id: string, lo: number, hi: number, end: number | undefined, title: string, task: string, think: string, hint3: string): Challenge {
+  const pred = (w: string) => balanceOK(w, lo, hi, end);
+  return {
+    id,
+    group: 'balance',
+    title,
+    kind: 'DFA',
+    alphabet: B,
+    task,
+    think,
+    hints: [
+      'Track only d = (number of 1s) - (number of 0s) of what you read so far. A 1 adds one, a 0 subtracts one.',
+      `d may only take the values ${lo} ... ${hi}. One state per allowed value, plus one dead state for "too far".`,
+      hint3,
+    ],
+    examTip: BAL_TIP,
+    examples: autoExamples(pred),
+    predicate: pred,
+    solution: () => balanceDFA(lo, hi, end),
+    constraints: { maxStates: hi - lo + 2 },
+  };
+}
+
+CHALLENGES.push(
+  balanceChallenge(
+    'bal-0-2', 0, 2, undefined,
+    'Every prefix: 0 ≤ #1 - #0 ≤ 2',
+    'Draw a DFA over {0,1} for the strings w where **every prefix** of w has at least as many 1s as 0s, but at most 2 more 1s than 0s.',
+    'Think of a pile of plates. 1 puts a plate on, 0 takes one off. The pile may never go below 0 and never above 2.',
+    'States b0, b1, b2 (all accepting) and dead. b0 on 0 goes to dead, b2 on 1 goes to dead. Otherwise 1 goes up, 0 goes down.',
+  ),
+  balanceChallenge(
+    'bal-abs1', -1, 1, undefined,
+    'Every prefix: #1s and #0s differ by at most 1',
+    'Draw a DFA over {0,1} for the strings w where in **every prefix** of w the number of 1s and the number of 0s differ by at most 1.',
+    'The difference d = #1 - #0 may be -1, 0 or 1. Three "fine" states plus a dead state.',
+    'States m1 (d = -1), b0 (d = 0), b1 (d = 1), all accepting, plus dead. From b0 both symbols are fine; from m1 a 0 kills it, from b1 a 1 kills it.',
+  ),
+  balanceChallenge(
+    'bal-brackets3', 0, 3, 0,
+    'Brackets with depth at most 3',
+    'Read 1 as "(" and 0 as ")". Draw a DFA for the **correctly nested** bracket strings whose nesting depth is never more than 3. (Correctly nested: no prefix closes more than it opened, and at the end everything is closed.)',
+    'Unlimited nesting needs unlimited memory (that is NOT regular, see the pumping lemma later). With depth at most 3 you only remember the depth 0..3.',
+    'States b0..b3 and dead. Only b0 accepts (everything closed). 1 goes one deeper, 0 one shallower; b3 on 1 and b0 on 0 go to dead.',
+  ),
+  balanceChallenge(
+    'bal-abs2-end0', -2, 2, 0,
+    'Equal 1s and 0s, never more than 2 apart',
+    'Draw a DFA over {0,1} for the strings with **the same number of 0s and 1s**, where in every prefix the counts differ by at most 2.',
+    'd runs from -2 to 2: five fine states and a dead state. Accept only when d = 0 at the end.',
+    'States m2, m1, b0, b1, b2, dead. Only b0 accepts. 1 moves right (d + 1), 0 moves left (d - 1); stepping past m2 or b2 goes to dead.',
+  ),
+);
+
+const RE_TIP =
+  'In the exam: write the regex with brackets around every union, then check it on one string that should match and one that should not. Graders love it when you add one sentence saying what each part does.';
+
+function regexChallenge(
+  id: string,
+  group: 'regex' | 'toregex',
+  title: string,
+  answer: string,
+  pred: (w: string) => boolean,
+  text: { task: string; think: string; hints: [string, string, string] },
+  fromDFA?: () => Machine,
+): Challenge {
+  return {
+    id,
+    group,
+    title,
+    kind: 'NFA',
+    alphabet: B,
+    task: text.task,
+    think: text.think,
+    hints: text.hints,
+    examTip: group === 'regex' ? RE_TIP : 'In the exam: the safe method is the GNFA method. Add a new start and accept state, then remove the old states one by one, writing the new label R(p,r) ∪ R(p,q) R(q,q)* R(q,r) each time. Show every step.',
+    examples: autoExamples(pred),
+    predicate: pred,
+    solution: () => thompson(parseRegex(answer), B),
+    regex: { answer, fromDFA },
+    ...(fromDFA ? { reference: fromDFA } : {}),
+  };
+}
+
+const hasSuffix = (w: string, s: string) => w.endsWith(s);
+
+CHALLENGES.push(
+  regexChallenge('re-ends-01', 'regex', 'Ends with 01', '(0 ∪ 1)*01', (w) => hasSuffix(w, '01'), {
+    task: 'Write a regular expression for all strings over {0,1} that **end with 01**.',
+    think: 'Anything at all, and then exactly 01 at the end. "Anything at all" has a standard spelling.',
+    hints: ['"Any string" is (0 ∪ 1)*.', 'Concatenation glues parts together: first part, then second part.', '(0 ∪ 1)*01'],
+  }),
+  regexChallenge('re-contains-11', 'regex', 'Contains 11', '(0 ∪ 1)*11(0 ∪ 1)*', (w) => w.includes('11'), {
+    task: 'Write a regular expression for all strings over {0,1} that **contain 11** somewhere.',
+    think: 'Anything, then 11, then anything.',
+    hints: ['Use (0 ∪ 1)* for "anything".', 'Put 11 in the middle.', '(0 ∪ 1)*11(0 ∪ 1)*'],
+  }),
+  regexChallenge('re-even-length', 'regex', 'Even length', '((0 ∪ 1)(0 ∪ 1))*', (w) => w.length % 2 === 0, {
+    task: 'Write a regular expression for all strings over {0,1} of **even length** (ε included).',
+    think: 'An even-length string is a bunch of blocks of exactly 2 symbols.',
+    hints: ['One block of 2 symbols: (0 ∪ 1)(0 ∪ 1).', 'Repeat a block any number of times (also zero times) with *.', '((0 ∪ 1)(0 ∪ 1))*'],
+  }),
+  regexChallenge('re-atmost-one-0', 'regex', 'At most one 0', '1*(ε ∪ 0)1*', (w) => count(w, '0') <= 1, {
+    task: 'Write a regular expression for all strings over {0,1} with **at most one 0**.',
+    think: 'Some 1s, maybe a single 0, then some 1s again.',
+    hints: ['"Maybe a 0" is (ε ∪ 0).', 'Surround it with 1* on both sides.', '1*(ε ∪ 0)1*'],
+  }),
+  regexChallenge('re-even-1s', 'regex', 'Even number of 1s', '0*(10*10*)*', (w) => count(w, '1') % 2 === 0, {
+    task: 'Write a regular expression for all strings over {0,1} with an **even number of 1s**.',
+    think: 'Group the 1s into pairs. Between and around them, any number of 0s.',
+    hints: ['One pair of 1s with 0s after each: 10*10*.', 'Repeat that pair-block with *, and allow 0s at the very beginning.', '0*(10*10*)*'],
+  }),
+  regexChallenge('re-no-11', 'regex', 'No two 1s in a row', '(0 ∪ 10)*(ε ∪ 1)', (w) => !w.includes('11'), {
+    task: 'Write a regular expression for all strings over {0,1} that **do not contain 11**.',
+    think: 'Every 1 must be followed by a 0, except possibly a 1 at the very end.',
+    hints: ['Building blocks: "0" on its own, or "10" (a 1 safely followed by a 0).', 'Repeat the blocks with *, then allow one optional 1 at the end.', '(0 ∪ 10)*(ε ∪ 1)'],
+  }),
+  regexChallenge('re-same-ends', 'regex', 'Starts and ends with the same symbol', '0 ∪ 1 ∪ 0(0 ∪ 1)*0 ∪ 1(0 ∪ 1)*1', (w) => w.length > 0 && w[0] === w[w.length - 1], {
+    task: 'Write a regular expression for the **non-empty** strings over {0,1} that start and end with the same symbol.',
+    think: 'Split into cases: just one symbol, or starts with 0 and ends with 0, or starts with 1 and ends with 1.',
+    hints: ['Strings of length 1 count: 0 and 1 both qualify.', 'A longer string starting and ending with 0: 0(0 ∪ 1)*0.', '0 ∪ 1 ∪ 0(0 ∪ 1)*0 ∪ 1(0 ∪ 1)*1'],
+  }),
+);
+
+CHALLENGES.push(
+  regexChallenge('tore-starts-1', 'toregex', 'DFA to regex: starts with 1', '1(0 ∪ 1)*', smallDFA('starts-1').predicate, {
+    task: 'Here is a DFA. Write an **equivalent** regular expression.',
+    think: 'Look at which paths reach an accepting state. Here: one arrow in, then a loop on everything.',
+    hints: ['From the start, only a 1 leads somewhere good.', 'Once there, it loops on 0 and 1 forever.', '1(0 ∪ 1)*'],
+  }, () => smallDFA('starts-1').machine()),
+  regexChallenge('tore-atmost-one-0', 'toregex', 'DFA to regex: at most one 0', '1*(ε ∪ 0)1*', smallDFA('atmost-one-0').predicate, {
+    task: 'Here is a DFA. Write an **equivalent** regular expression.',
+    think: 'Two accepting states: "no 0 yet" and "exactly one 0". A regex for each path, then ∪ or a clever ε.',
+    hints: ['Staying in the start state: 1*.', 'Going to the second state needs exactly one 0, then 1* again.', '1*(ε ∪ 0)1*'],
+  }, () => smallDFA('atmost-one-0').machine()),
+  regexChallenge('tore-odd-1s', 'toregex', 'DFA to regex: odd number of 1s', '0*1(0 ∪ 10*1)*', smallDFA('odd-1s').predicate, {
+    task: 'Here is a DFA. Write an **equivalent** regular expression. Tip: try the GNFA Lab on it.',
+    think: 'A loop between two states: think about how to come back to the accepting state.',
+    hints: ['To reach the accepting state the first time: 0*1.', 'From the accepting state you come back either by a 0 (loop) or by 1 0* 1 (a round trip).', '0*1(0 ∪ 10*1)*'],
+  }, () => smallDFA('odd-1s').machine()),
+  regexChallenge('tore-even-length', 'toregex', 'DFA to regex: even length', '((0 ∪ 1)(0 ∪ 1))*', smallDFA('even-length').predicate, {
+    task: 'Here is a DFA. Write an **equivalent** regular expression.',
+    think: 'The start state is accepting and you return to it after every 2 symbols.',
+    hints: ['A round trip from the start back to the start reads exactly 2 symbols.', 'Any symbol is (0 ∪ 1).', '((0 ∪ 1)(0 ∪ 1))*'],
+  }, () => smallDFA('even-length').machine()),
+  regexChallenge('tore-ends-010', 'toregex', 'DFA to regex: ends with 010', '(0 ∪ 1)*010', smallDFA('ends-010').predicate, {
+    task: 'Here is a DFA. Write an **equivalent** regular expression. The DFA looks complicated, the language is not.',
+    think: 'Do not eliminate states blindly. First ask: what language is this? Then write the regex for that.',
+    hints: ['Test a few strings in the panel: which ones are accepted?', 'It accepts exactly the strings ending in 010.', '(0 ∪ 1)*010'],
+  }, () => smallDFA('ends-010').machine()),
 );

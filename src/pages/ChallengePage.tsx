@@ -359,7 +359,7 @@ function ChallengeGroups({ nav, progress }: { nav: Nav; groups: string[]; progre
       })}
       <section className="group coming">
         <h2>🚧 Coming next</h2>
-        <p className="muted small">Binary multiples, prefix balance, bug hunts, PDAs, Turing machines, grammars, graphs and reductions. See the roadmap on the home screen.</p>
+        <p className="muted small">Bug hunts, PDAs, Turing machines, grammars, graphs and reductions. See the roadmap on the home screen.</p>
       </section>
     </div>
   );

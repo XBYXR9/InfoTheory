@@ -7,6 +7,8 @@ import LessonPage, { LessonList } from './pages/LessonPage';
 import { Home, Notebook, ProgressPage, Sandbox } from './pages/OtherPages';
 import SubsetLab from './pages/SubsetLab';
 import MergeLab from './pages/MergeLab';
+import GnfaLab from './pages/GnfaLab';
+import RegexChallengePage from './pages/RegexChallengePage';
 
 export type Route =
   | { name: 'home' }
@@ -17,6 +19,7 @@ export type Route =
   | { name: 'sandbox' }
   | { name: 'subsetLab'; id?: string }
   | { name: 'mergeLab'; challengeId?: string }
+  | { name: 'gnfaLab'; challengeId?: string }
   | { name: 'notebook' }
   | { name: 'progress' };
 
@@ -28,6 +31,7 @@ const NAV: { route: Route; label: string; icon: string; match: Route['name'][] }
   { route: { name: 'challenges' }, label: 'Challenges', icon: '🎯', match: ['challenges', 'challenge'] },
   { route: { name: 'subsetLab' }, label: 'Subset Lab', icon: '🧩', match: ['subsetLab'] },
   { route: { name: 'mergeLab' }, label: 'Merge Lab', icon: '🤝', match: ['mergeLab'] },
+  { route: { name: 'gnfaLab' }, label: 'GNFA Lab', icon: '🔄', match: ['gnfaLab'] },
   { route: { name: 'sandbox' }, label: 'Sandbox', icon: '🧪', match: ['sandbox'] },
   { route: { name: 'notebook' }, label: 'Mistakes', icon: '📓', match: ['notebook'] },
   { route: { name: 'progress' }, label: 'Progress', icon: '📈', match: ['progress'] },
@@ -51,10 +55,11 @@ function Shell() {
     case 'challenges': page = <ChallengeList nav={nav} />; break;
     case 'challenge': {
       const c = challengeById(route.id);
-      page = c ? <ChallengePage key={c.id} challenge={c} nav={nav} /> : <ChallengeList nav={nav} />;
+      page = c ? (c.regex ? <RegexChallengePage key={c.id} challenge={c} nav={nav} /> : <ChallengePage key={c.id} challenge={c} nav={nav} />) : <ChallengeList nav={nav} />;
       break;
     }
     case 'subsetLab': page = <SubsetLab key={route.id ?? ''} nav={nav} initialId={route.id} />; break;
+    case 'gnfaLab': page = <GnfaLab key={route.challengeId ?? 'free'} nav={nav} challengeId={route.challengeId} />; break;
     case 'mergeLab': page = <MergeLab key={route.challengeId ?? "free"} nav={nav} challengeId={route.challengeId} />; break;
     case 'sandbox': page = <Sandbox />; break;
     case 'notebook': page = <Notebook nav={nav} />; break;

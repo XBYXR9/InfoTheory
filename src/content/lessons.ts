@@ -1,7 +1,8 @@
 // Lessons: short steps. Each step follows: analogy -> symbols -> worked example -> your turn.
 import { Machine } from '../lib/types';
 import { buildDFA } from '../lib/build';
-import { substringDFA } from '../lib/patterns';
+import { substringDFA, binaryModDFA, balanceDFA } from '../lib/patterns';
+import { parseRegex, thompson } from '../lib/regex';
 import { buildNFA } from '../lib/build';
 import { libraryNFA } from './nfaLibrary';
 import { smallDFA } from './dfaLibrary';
@@ -371,8 +372,116 @@ LESSONS.push(
   },
 );
 
+LESSONS.push(
+  {
+    id: 'binary',
+    emoji: '🔢',
+    title: 'Counting tricks: remainders and balance',
+    summary: 'Binary numbers divisible by n, and "every prefix" balance rules.',
+    steps: [
+      {
+        heading: 'The number is too big, the remainder is not 🧮',
+        blocks: [
+          { t: 'say', text: 'A DFA reads 1011 bit by bit. Can it check "the number is divisible by 3"? It can not remember the number, it can grow forever.' },
+          { t: 'say', text: 'Trick: it only needs the **remainder**. Like checking a long bill by only keeping the last digit of the total in your head.' },
+          { t: 'formal', text: 'Reading bit b after a number x gives `2x + b`.\nSo the remainder goes `r -> (2r + b) mod n`.\nStates `r0 ... r(n-1)`, start `r0` (ε counts as 0), accept the remainders you want.' },
+          { t: 'example', title: 'Run 110 (that is 6)', text: 'r0 -1-> r1 (1), r1 -1-> r0 (3 is 0 mod 3), r0 -0-> r0 (6 is 0 mod 3). Ends in r0: divisible by 3. ✅' },
+        ],
+      },
+      {
+        heading: 'The divisible-by-3 DFA',
+        blocks: [
+          { t: 'demo', machine: () => binaryModDFA(3), caption: 'State r means "the bits so far have remainder r mod 3".', tryStrings: ['11', '110', '1001', '111'] },
+          { t: 'quiz', q: 'You are in r2 (mod 3) and read a 1. Where do you go?', options: ['r0', 'r1', 'r2'], answer: 2, why: '(2·2 + 1) mod 3 = 5 mod 3 = 2. So you stay in r2.' },
+          { t: 'quiz', q: 'How many states does the remainder DFA for "divisible by 5" have?', options: ['2', '5', '10', '32'], answer: 1, why: 'One state per remainder 0..4, so 5 states.' },
+          { t: 'tip', text: 'Exam sentence that earns the marks: "State r_i means the prefix read so far is a binary number congruent to i mod n. Reading b leads to r_(2i+b mod n)."' },
+        ],
+      },
+      {
+        heading: 'Every prefix: the balance trick ⚖️',
+        blocks: [
+          { t: 'say', text: 'Second classic: "in every prefix the number of 1s minus the number of 0s stays between 0 and 2". Think of a pile of plates: 1 puts one on, 0 takes one off.' },
+          { t: 'say', text: 'Remember only the pile height. Since it must stay in 0..2, that is just 3 values, plus a dead state for "a prefix broke the rule".' },
+          { t: 'demo', machine: () => balanceDFA(0, 2), caption: 'b0, b1, b2: current height. Too high or too low: dead forever.', tryStrings: ['1010', '110', '0', '111'] },
+          { t: 'quiz', q: 'Why is "equal number of 0s and 1s" (with NO limit) not doable like this?', options: ['It is, with 3 states', 'The difference can get arbitrarily large, so you would need infinitely many states', 'Because of ε'], answer: 1, why: 'Without a bound the difference can be anything. A DFA has finitely many states. (The pumping lemma will prove it properly.)' },
+          { t: 'yourTurn', challengeId: 'bin-div3', text: 'Draw the divisible-by-3 DFA yourself.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'regex',
+    emoji: '✍️',
+    title: 'Regular expressions',
+    summary: 'A short formula for a language: ∪, gluing and star.',
+    steps: [
+      {
+        heading: 'Recipes for strings 🍳',
+        blocks: [
+          { t: 'say', text: 'A DFA is a machine. A regular expression is a **recipe**: a short formula that says which strings belong.' },
+          { t: 'say', text: 'Three moves: **choose** (∪), **glue** (write next to each other), **repeat** (*).' },
+          { t: 'formal', text: 'Base: `∅` (no strings), `ε` (just the empty string), `a` for each symbol a.\nIf R, S are regexes: `R ∪ S`, `RS`, `R*` are regexes.\n`L(R*) = {ε} ∪ L(R) ∪ L(R)L(R) ∪ ...`' },
+          { t: 'example', title: 'Read it out loud', text: '(0 ∪ 1)*01 = "any string, then 01" = all strings ending in 01.' },
+        ],
+      },
+      {
+        heading: 'Who binds strongest?',
+        blocks: [
+          { t: 'say', text: 'Like × before + in maths: **star first, then gluing, then ∪**.' },
+          { t: 'quiz', q: 'What does 01* mean?', options: ['(01)*', '0(1*)', '0 ∪ 1*'], answer: 1, why: 'Star binds strongest, so only the 1 is starred: a 0 followed by any number of 1s.' },
+          { t: 'quiz', q: 'What does 0 ∪ 10 mean?', options: ['(0 ∪ 1)0', '0 ∪ (10)'], answer: 1, why: 'Gluing binds stronger than ∪: either "0" or "10".' },
+          { t: 'quiz', q: 'Is (0 ∪ 1)* the same as 0* ∪ 1*?', options: ['Yes', 'No'], answer: 1, why: 'No! 01 is in (0 ∪ 1)* but not in 0* ∪ 1* (that one only has all-0 or all-1 strings).' },
+          { t: 'tip', text: 'Useful facts: ∅* = ε. εR = R. R ∪ ∅ = R. R∅ = ∅ (gluing with nothing gives nothing!).' },
+        ],
+      },
+      {
+        heading: 'Every regex is an NFA (Thompson)',
+        blocks: [
+          { t: 'say', text: 'Each piece of the recipe becomes a small NFA block, connected with ε-arrows. ∪ = fork, gluing = chain, * = loop back.' },
+          { t: 'demo', machine: () => thompson(parseRegex('(0 ∪ 1)*01'), B), caption: 'Thompson NFA for (0 ∪ 1)*01. Lots of ε-arrows, but completely mechanical.', tryStrings: ['01', '1101', '10'] },
+          { t: 'formal', text: 'Kleene: a language is regular ⟺ some regular expression describes it.\n(regex → NFA: Thompson. DFA → regex: GNFA method, next lesson.)' },
+          { t: 'yourTurn', challengeId: 're-ends-01', text: 'Write your first regex. You will see it turned into an NFA as you type.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gnfa',
+    emoji: '🔄',
+    title: 'DFA to regex: the GNFA method',
+    summary: 'Remove states one by one; arrows get regex labels.',
+    steps: [
+      {
+        heading: 'Arrows that read whole regexes',
+        blocks: [
+          { t: 'say', text: 'A GNFA is like an NFA, but arrows are labelled with **regexes** instead of single symbols. An arrow labelled 10*1 can swallow 11, 101, 1001, ... in one go.' },
+          { t: 'say', text: 'Plan: keep removing states and fix the labels so nothing is lost. At the end only two states are left, and the one arrow between them IS the regex.' },
+          { t: 'formal', text: 'Step 0: new start S with ε → old start; new accept A with ε from each old accepting state.\nRemove q: for every p → q → r,\n`R\'(p,r) = R(p,r) ∪ R(p,q) R(q,q)* R(q,r)`\nA missing arrow counts as ∅.' },
+        ],
+      },
+      {
+        heading: 'Worked example: even number of 1s',
+        blocks: [
+          { t: 'demo', machine: () => smallDFA('even-1s').machine(), caption: 'States e (even, accepting) and o (odd).' },
+          { t: 'example', title: 'Step 0', text: 'S -ε-> e, e -ε-> A. Arrows: e loops on 0, e -1-> o, o loops on 0, o -1-> e.' },
+          { t: 'example', title: 'Remove o', text: 'Only path through o: e → o → e.\nNew loop on e: R(e,e) ∪ R(e,o) R(o,o)* R(o,e) = 0 ∪ 1 0* 1.' },
+          { t: 'example', title: 'Remove e', text: 'Path S → e → A: ∅ ∪ ε (0 ∪ 10*1)* ε = (0 ∪ 10*1)*.\nDone: the regex is (0 ∪ 10*1)*.' },
+          { t: 'quiz', q: 'When you remove q and there is NO loop on q, what is R(q,q)*?', options: ['∅', 'ε', 'q'], answer: 1, why: 'No loop means R(q,q) = ∅, and ∅* = ε. So the middle part just vanishes.' },
+        ],
+      },
+      {
+        heading: 'Your turn',
+        blocks: [
+          { t: 'tip', text: 'Exam: show the GNFA after EVERY removal and write the formula with the actual labels plugged in. Simplify only with safe rules (∅ ∪ R = R, εR = R, ∅R = ∅).' },
+          { t: 'goto', route: { name: 'gnfaLab' }, title: '🔄 GNFA Lab', text: 'Pick a DFA, choose which state to remove, and type every new label yourself. Each label is checked by meaning.', button: 'Open the GNFA Lab →' },
+          { t: 'yourTurn', challengeId: 'tore-odd-1s', text: 'Then: give a regex for this DFA.' },
+        ],
+      },
+    ],
+  },
+);
+
 export const UPCOMING_LESSONS = [
-  'Regular expressions and DFA to regex (GNFA)',
   'The pumping lemma',
   'Context-free grammars, CNF, pushdown automata',
 ];

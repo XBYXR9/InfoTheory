@@ -22,6 +22,8 @@ export interface ChallengeProgress {
   solutionShown: boolean;
   attempts: number;
   draft?: Machine;
+  /** typed answer for regex challenges */
+  text?: string;
 }
 
 export interface Mistake {

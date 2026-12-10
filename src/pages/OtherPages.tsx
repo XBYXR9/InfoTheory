@@ -55,7 +55,8 @@ export function Home({ nav }: { nav: Nav }) {
           <div>✅ Phase 1: editor, DFA simulator, grader, warm-up challenges, first lessons</div>
           <div>✅ Phase 2: NFAs, ε-closure, NFA design and NFA to DFA challenges, Subset Construction Lab</div>
           <div>✅ Phase 3: product construction (AND/OR), complement, Merge Lab, 8 AND/OR challenges</div>
-          <div>⏳ Next: binary-number DFAs, regex and GNFA, Exam Mode, pumping lemma, CFG and PDA, Turing machines, parse trees, graphs and NP reductions, language class map, symbol dictionary and definitions practice.</div>
+          <div>✅ Phase 4: binary numbers, prefix balance, regular expressions, Thompson NFAs, GNFA Lab, 21 new challenges</div>
+          <div>⏳ Next: Exam Mode, pumping lemma, CFG and PDA, Turing machines, parse trees, graphs and NP reductions, language class map, symbol dictionary and definitions practice.</div>
         </div>
       </div>
       <p className="muted small">Your progress is saved automatically to: <span className="mono">{savePath()}</span></p>
