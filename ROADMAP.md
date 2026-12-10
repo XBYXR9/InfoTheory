@@ -14,8 +14,15 @@ Everything requested so far, in build order. Tick items off as they ship.
 - [x] Lessons: alphabet/strings/languages, DFA basics, drawing conventions and dead states
 - [x] Mistake notebook, progress page, sandbox
 
+## Phase 2: NFAs (done)
+- [x] NFA lesson (clones, ε-arrows, why not more powerful) and subset construction lesson with worked tables
+- [x] 5 NFA design challenges with state limits and "must guess" / "must use ε" rules
+- [x] 6 NFA to DFA conversion challenges graded by exact equivalence (all strings)
+- [x] Subset Construction Lab: start closure, row-by-row table with per-cell checks, "show me how", auto-solve animation, resulting DFA
+- [x] Arrows bend around states they would otherwise cross
+
 ## Original spec, remaining phases
-2. NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
+2. (done above) NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
 3. **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges
 4. Binary multiples of 3, 5, 7 (state = value mod k, update 2r+b mod k); prefix balance (1 and 2); regex lesson; GNFA state elimination lesson
 5. **Exam Mode** (timed, random, no hints, exam-style marking), progress per module with weak spots

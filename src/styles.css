@@ -213,3 +213,27 @@ label.check { flex-direction: row; align-items: center; color: var(--text); }
 @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #2a3546; border-radius: 99px; }
+
+/* ---------- subset lab ---------- */
+.page.wide { max-width: 1400px; }
+.nfa-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 10px 0 14px; }
+.nfa-pick { text-align: left; padding: 9px 11px; border-radius: 10px; background: var(--card); }
+.nfa-pick.on { border-color: var(--accent); box-shadow: 0 0 0 2px #7c9cff33; }
+.lab-grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+.lab-left { position: sticky; top: 0; }
+.lab-nfa { padding-bottom: 6px; }
+.card.explain { border-color: #5a6fb0; background: #18203a; }
+.subset-table { width: 100%; border-collapse: collapse; }
+.subset-table th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12.5px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.subset-table td { padding: 6px; border-bottom: 1px solid #222c3b; vertical-align: top; }
+.subset-table tr.done { background: #12301f44; }
+.subset-table tr:hover { background: #1f2a3d66; }
+.set-head { font-weight: 600; white-space: nowrap; }
+.set-picker .set-value { font-size: 14px; padding: 2px 0; color: #dfe7ff; }
+.set-picker.bad .set-value { color: var(--bad); }
+.set-picker .chips { margin: 3px 0; gap: 4px; }
+.set-picker .chip { padding: 1px 8px; font-size: 12px; }
+.cell-err { color: #ffb3bb; margin-top: 3px; }
+.lesson-table { margin: 10px 0; background: var(--card); border-radius: 8px; overflow: hidden; }
+.lesson-table td, .lesson-table th { padding: 6px 10px; }
+.state-name.long { font-size: 10px; }

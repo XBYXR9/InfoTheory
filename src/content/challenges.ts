@@ -3,6 +3,11 @@
 import { Machine, MachineKind } from '../lib/types';
 import { buildDFA } from '../lib/build';
 import { substringDFA } from '../lib/patterns';
+import { buildNFA } from '../lib/build';
+import { Constraints } from '../lib/constraints';
+import { accepts, allStrings } from '../lib/fa';
+import { subsetConstruction } from '../lib/constructions';
+import { NFA_LIBRARY } from './nfaLibrary';
 
 export interface Challenge {
   id: string;
@@ -22,9 +27,12 @@ export interface Challenge {
   solution: () => Machine;
   /** Max length for grading (default 12). */
   maxLen?: number;
+  constraints?: Constraints;
+  /** If set, grading is exact language equivalence with this machine (shown to the student). */
+  reference?: () => Machine;
 }
 
-export type ChallengeGroupId = 'warmup';
+export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert';
 
 export interface ChallengeGroup {
   id: ChallengeGroupId;
@@ -35,6 +43,8 @@ export interface ChallengeGroup {
 
 export const GROUPS: ChallengeGroup[] = [
   { id: 'warmup', title: 'Warm-up DFAs', emoji: '🔥', blurb: 'Tiny machines with tiny memories. The habit you build here wins exam points.' },
+  { id: 'nfa', title: 'NFA design', emoji: '🔮', blurb: 'Let the machine guess. Fewer states, same languages.' },
+  { id: 'convert', title: 'NFA to DFA', emoji: '🔁', blurb: 'The subset construction by hand. Graded by exact equivalence, not just short strings.' },
 ];
 
 const count = (w: string, c: string) => [...w].filter((x) => x === c).length;
@@ -232,4 +242,167 @@ export function challengeById(id: string): Challenge | undefined {
 
 export function challengesInGroup(g: ChallengeGroupId): Challenge[] {
   return CHALLENGES.filter((c) => c.group === g);
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2: NFA design and NFA to DFA conversions
+// ---------------------------------------------------------------------------
+
+const NFA_TIP =
+  'In the exam: draw it like a DFA (start arrow, double circles), but you may leave out arrows and use several arrows with the same symbol. Write one line per state AND say where the guess happens ("in p I guess that this 1 starts the final 10").';
+
+const AB = ['a', 'b'];
+
+CHALLENGES.push(
+  {
+    id: 'nfa-a-then-b',
+    group: 'nfa',
+    title: 'An a, and later a b',
+    kind: 'NFA',
+    alphabet: AB,
+    task: 'Draw an NFA with **at most 3 states** for the strings over {a,b} that contain an a and somewhere later a b. It **must use nondeterminism** (guessing).',
+    think: 'Stay relaxed in the start state, then GUESS "this a is the one". After that, wait for any b.',
+    hints: [
+      'State 1 loops on a and b (just reading). On a it may also jump to state 2: "I guessed this is my a".',
+      'State 2 loops on a and b too, waiting. On b it may jump to state 3: "found my b".',
+      'State 3 is accepting and loops on a,b. The two jumps (1 -a-> 2 and 2 -b-> 3) next to self-loops with the same symbol are the guesses.',
+    ],
+    examTip: NFA_TIP,
+    examples: { yes: ['ab', 'aab', 'bab', 'abba'], no: ['ε', 'a', 'b', 'ba', 'bbbaaa'] },
+    predicate: (w) => /a.*b/.test(w),
+    constraints: { maxStates: 3, mustBeNondeterministic: true },
+    solution: () =>
+      buildNFA({
+        alphabet: AB,
+        start: 'p',
+        states: [['p', 'Have not committed to an a yet'], ['q', 'Guessed my a, waiting for a b'], ['r', 'Found an a and later a b', true]],
+        edges: [['p', 'a,b', 'p'], ['p', 'a', 'q'], ['q', 'a,b', 'q'], ['q', 'b', 'r'], ['r', 'a,b', 'r']],
+      }),
+  },
+  {
+    id: 'nfa-ends-10',
+    group: 'nfa',
+    title: 'Ends with 10 (NFA)',
+    kind: 'NFA',
+    alphabet: B,
+    task: 'Draw an NFA with **at most 3 states** for the strings over {0,1} that end in 10. Use nondeterminism.',
+    think: 'You do not know where the end is. So guess: "this 1 is the start of the final 10".',
+    hints: [
+      'The start state reads anything (loop on 0,1).',
+      'On a 1, it may also jump ahead: "the final 10 starts now".',
+      'Then a 0 leads to the accepting state, which has NO outgoing arrows. Any more symbols and that branch dies, which is exactly right.',
+    ],
+    examTip: NFA_TIP + ' A state with no arrow for a symbol just means "this guess was wrong, the branch dies".',
+    examples: { yes: ['10', '010', '1110'], no: ['ε', '1', '01', '100'] },
+    predicate: (w) => w.endsWith('10'),
+    constraints: { maxStates: 3, mustBeNondeterministic: true },
+    solution: () => NFA_LIBRARY.find((n) => n.id === 'ends-10')!.machine(),
+  },
+  {
+    id: 'nfa-second-last-1',
+    group: 'nfa',
+    title: 'Second to last symbol is 1',
+    kind: 'NFA',
+    alphabet: B,
+    task: 'Draw an NFA with **at most 3 states** for the strings over {0,1} whose second-to-last symbol is 1.',
+    think: 'Guess the moment: "this 1 is second to last". Then exactly one more symbol must come.',
+    hints: [
+      'Start state: loop on 0,1. On 1 it may also jump to a "guessed" state.',
+      'From the guessed state, any one symbol (0 or 1) leads to the accepting state.',
+      'The accepting state has no outgoing arrows. A DFA for this needs 4 states. Fun fact: "k-th from last" needs k+1 NFA states but 2^k DFA states.',
+    ],
+    examTip: NFA_TIP,
+    examples: { yes: ['10', '11', '0110', '111'], no: ['ε', '1', '01', '100'] },
+    predicate: (w) => w.length >= 2 && w[w.length - 2] === '1',
+    constraints: { maxStates: 3, mustBeNondeterministic: true },
+    solution: () => NFA_LIBRARY.find((n) => n.id === 'second-last-1')!.machine(),
+  },
+  {
+    id: 'nfa-third-last-1',
+    group: 'nfa',
+    title: 'Third from last is 1',
+    kind: 'NFA',
+    alphabet: B,
+    task: 'Draw an NFA with **at most 4 states** for the strings over {0,1} whose third symbol from the end is 1.',
+    think: 'Same trick as before, with one more "count down" step after the guess.',
+    hints: [
+      'Start: loop on 0,1, and on 1 jump to "guessed, 2 symbols to go".',
+      'Then two more states, each reached by 0,1: "1 to go", then "done" (accepting).',
+      'p -1-> q -0,1-> r -0,1-> s, with p looping on 0,1 and s accepting with no exits. The minimal DFA needs 8 states!',
+    ],
+    examTip: NFA_TIP,
+    examples: { yes: ['100', '111', '0101'], no: ['ε', '10', '011', '1000'] },
+    predicate: (w) => w.length >= 3 && w[w.length - 3] === '1',
+    constraints: { maxStates: 4, mustBeNondeterministic: true },
+    solution: () =>
+      buildNFA({
+        alphabet: B,
+        start: 'p',
+        states: [['p', 'Waiting'], ['q', 'Guessed: this 1 is third from last'], ['r', 'One symbol after the guess'], ['s', 'Two symbols after the guess', true]],
+        edges: [['p', '0,1', 'p'], ['p', '1', 'q'], ['q', '0,1', 'r'], ['r', '0,1', 's']],
+      }),
+  },
+  {
+    id: 'nfa-0star1star',
+    group: 'nfa',
+    title: '0* then 1*, with an ε-arrow',
+    kind: 'NFA',
+    alphabet: B,
+    task: 'Draw an NFA with **at most 2 states** for 0*1* (some 0s, then some 1s, either part may be empty). Use **an ε-arrow**.',
+    think: 'One state for "reading 0s", one for "reading 1s". How do you switch without reading anything?',
+    hints: [
+      'State p loops on 0. State q loops on 1.',
+      'An ε-arrow from p to q means "I am done with 0s", for free, without reading a symbol.',
+      'Both p and q are accepting (ε and 000 are in the language).',
+    ],
+    examTip: NFA_TIP + ' Write ε on the arrow clearly. Some graders read a blank label as a mistake.',
+    examples: { yes: ['ε', '0', '0011', '111'], no: ['10', '010', '0110'] },
+    predicate: (w) => /^0*1*$/.test(w),
+    constraints: { maxStates: 2, mustUseEpsilon: true },
+    solution: () => NFA_LIBRARY.find((n) => n.id === 'eps-0star1star')!.machine(),
+  },
+);
+
+/** First few accepted and rejected strings, shortest first. */
+function sampleExamples(pred: (w: string) => boolean, alphabet: string[]) {
+  const yes: string[] = [], no: string[] = [];
+  for (const w of allStrings(alphabet, 6)) {
+    const show = w === '' ? 'ε' : w;
+    if (pred(w)) { if (yes.length < 4) yes.push(show); } else if (no.length < 4) no.push(show);
+    if (yes.length >= 4 && no.length >= 4) break;
+  }
+  return { yes, no };
+}
+
+const CONVERT_TIP =
+  'In the exam: write the subset table first (columns: state set, on 0, on 1), then draw the DFA from it. Mark every set containing an NFA accepting state as accepting. Only reachable sets are needed, but include ∅ if it appears (it is the dead state).';
+
+for (const id of ['ends-10', 'eps-0star1star', 'second-last-1', 'sipser-n4', 'eps-loop', 'eps-union']) {
+  const n = NFA_LIBRARY.find((x) => x.id === id)!;
+  const nfa = n.machine();
+  const { rows } = subsetConstruction(nfa);
+  const hasEps = nfa.edges.some((e) => e.labels.includes('ε'));
+  CHALLENGES.push({
+    id: `convert-${id}`,
+    group: 'convert',
+    title: `Convert: ${n.title}`,
+    kind: 'DFA',
+    alphabet: [...nfa.alphabet],
+    task: `Convert the NFA shown below into an equivalent DFA (subset construction). Language: ${n.language}.`,
+    think: hasEps
+      ? 'Each DFA state is a SET of NFA states: "where could I be right now?". Do not forget ε-closures, also for the start state.'
+      : 'Each DFA state is a SET of NFA states: "where could I be right now?". Follow all branches at once.',
+    hints: [
+      hasEps
+        ? 'Start state of the DFA = E({start}): the NFA start plus everything reachable by ε-arrows only.'
+        : 'Start state of the DFA = {start}. Name your DFA states by their sets, like {p,q}.',
+      'For each set S and symbol a: collect every state reachable from S by an a-arrow, then add everything reachable by ε. Only keep sets you actually reach.',
+      `You need exactly ${rows.length} DFA states${rows.some((r) => r.ids.length === 0) ? ', including ∅ as a dead state' : ''}. Accepting: every set containing ${nfa.states.filter((s) => s.accepting).map((s) => s.name).join(' or ')}. Try the Subset Construction Lab for a guided table.`,
+    ],
+    examTip: CONVERT_TIP,
+    examples: sampleExamples((w) => accepts(nfa, w), nfa.alphabet),
+    predicate: (w) => accepts(nfa, w),
+    reference: n.machine,
+    solution: () => subsetConstruction(n.machine()).dfa,
+  });
 }

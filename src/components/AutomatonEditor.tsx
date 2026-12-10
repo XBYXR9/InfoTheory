@@ -1,7 +1,7 @@
 // The drawing editor for automata. Controlled component: value + onChange.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Edge, Machine, StateNode, freshId, nextStateName } from '../lib/types';
-import { R, arrowShape, loopShape } from '../lib/geometry';
+import { R, arrowShape, blockedBy, loopShape } from '../lib/geometry';
 import { penFor } from '../lib/pens';
 import { autoLayout } from '../lib/layout';
 import { Issue } from '../lib/validate';
@@ -385,7 +385,8 @@ export default function AutomatonEditor({ value, onChange, readOnly, highlight, 
             {value.edges.map((edge) => {
               const a = byId.get(edge.from), b = byId.get(edge.to);
               if (!a || !b) return null;
-              const shape = a.id === b.id ? loopShape(a) : arrowShape(a, b, pairSet.has(`${b.id}>${a.id}`));
+              const blocked = a.id !== b.id && blockedBy(a, b, value.states.filter((x) => x.id !== a.id && x.id !== b.id));
+              const shape = a.id === b.id ? loopShape(a) : arrowShape(a, b, blocked || pairSet.has(`${b.id}>${a.id}`), blocked ? 2 * (R + 20) : 38);
               const isActive = activeEdges.has(edge.id);
               const cls = ['edge', isActive && 'active', sel?.id === edge.id && 'selected', errorEdges.has(edge.id) && 'has-error'].filter(Boolean).join(' ');
               return (
@@ -411,8 +412,8 @@ export default function AutomatonEditor({ value, onChange, readOnly, highlight, 
                   {s.start && <line x1={s.x - R - 42} y1={s.y} x2={s.x - R - 2} y2={s.y} className="start-arrow" markerEnd="url(#arrowhead)" />}
                   <circle cx={s.x} cy={s.y} r={R} className="state-body" onPointerDown={(e) => onStateDown(e, s, false)} />
                   {s.accepting && <circle cx={s.x} cy={s.y} r={R - 5} className="state-inner" pointerEvents="none" />}
-                  <text x={s.x} y={s.y} className="state-name" textAnchor="middle" dominantBaseline="central" pointerEvents="none">
-                    {s.name.length > 7 ? s.name.slice(0, 6) + '…' : s.name}
+                  <text x={s.x} y={s.y} className={`state-name ${s.name.length > 5 ? 'long' : ''}`} textAnchor="middle" dominantBaseline="central" pointerEvents="none">
+                    {s.name.length > 10 ? s.name.slice(0, 9) + '…' : s.name}
                   </text>
                   {!readOnly && <circle cx={s.x} cy={s.y} r={R} className="state-rim" onPointerDown={(e) => onStateDown(e, s, true)} />}
                   {meaning && (

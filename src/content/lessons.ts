@@ -2,6 +2,8 @@
 import { Machine } from '../lib/types';
 import { buildDFA } from '../lib/build';
 import { substringDFA } from '../lib/patterns';
+import { buildNFA } from '../lib/build';
+import { libraryNFA } from './nfaLibrary';
 
 export type Block =
   | { t: 'say'; text: string }
@@ -10,7 +12,10 @@ export type Block =
   | { t: 'tip'; text: string }
   | { t: 'demo'; machine: () => Machine; caption?: string; tryStrings?: string[] }
   | { t: 'quiz'; q: string; options: string[]; answer: number; why: string }
-  | { t: 'yourTurn'; challengeId: string; text: string };
+  | { t: 'yourTurn'; challengeId: string; text: string }
+  /** Read-only subset construction table for an NFA from the library. */
+  | { t: 'subsetTable'; nfaId: string }
+  | { t: 'lab'; nfaId: string; text: string };
 
 export interface LessonStep {
   heading: string;
@@ -160,9 +165,106 @@ export const LESSONS: Lesson[] = [
   },
 ];
 
+
+const nfaAThenB = () =>
+  buildNFA({
+    alphabet: ['a', 'b'],
+    start: 'p',
+    states: [['p', 'Have not committed to an a yet'], ['q', 'Guessed my a, waiting for a b'], ['r', 'Found an a and later a b', true]],
+    edges: [['p', 'a,b', 'p'], ['p', 'a', 'q'], ['q', 'a,b', 'q'], ['q', 'b', 'r'], ['r', 'a,b', 'r']],
+  });
+
+LESSONS.push(
+  {
+    id: 'nfa',
+    emoji: '🔮',
+    title: 'NFAs: machines that guess',
+    summary: 'Guessing, ε-moves, and why guessing does not make them stronger.',
+    steps: [
+      {
+        heading: 'A machine with clones 👯',
+        blocks: [
+          { t: 'say', text: 'An NFA is a DFA that is allowed to be unsure. From one state, a symbol may lead to **two** places, or to **none**.' },
+          { t: 'say', text: 'When there are two choices, imagine the machine **splits into clones**, one per choice. A clone with no arrow to follow simply vanishes. 💨' },
+          { t: 'say', text: 'At the end: if **at least one clone** is in an accepting state, the string is accepted. One happy clone is enough.' },
+          { t: 'formal', text: 'An NFA is a 5-tuple `(Q, Σ, δ, q0, F)` like a DFA, but `δ: Q × Σε → P(Q)`.\nIt returns a SET of states (maybe empty). `Σε` means Σ plus ε.' },
+        ],
+      },
+      {
+        heading: 'Guessing makes designs tiny',
+        blocks: [
+          { t: 'say', text: 'Task: strings over {a,b} with an a and later a b. The NFA lazily reads, then **guesses** "this a is my a", then waits for a b.' },
+          { t: 'demo', machine: nfaAThenB, caption: 'Run "bab": watch the SET of current states grow and shrink.', tryStrings: ['ab', 'bab', 'ba', 'abba'] },
+          { t: 'tip', text: 'In the exam, say WHERE the guess happens: "in p, on reading a, the NFA guesses that this a is followed later by a b".' },
+          { t: 'quiz', q: 'An NFA reads a string. Two clones end in non-accepting states, one ends in an accepting state. What happens?', options: ['Rejected (majority vote)', 'Accepted', 'It depends on the order'], answer: 1, why: 'One accepting clone is enough. NFAs are optimists. 😄' },
+        ],
+      },
+      {
+        heading: 'ε-arrows: free teleports',
+        blocks: [
+          { t: 'say', text: 'An **ε-arrow** lets a clone jump to another state **without reading anything**. Like a free teleport. 🌀' },
+          { t: 'say', text: 'So "where can I be?" always includes everything reachable by ε-arrows. That set is called the **ε-closure**.' },
+          { t: 'formal', text: '`E(S)` = all states reachable from S using only ε-arrows (including S itself).\nThe NFA really starts in `E({q0})`.' },
+          { t: 'demo', machine: () => libraryNFA('eps-0star1star')!.machine(), caption: '0*1*: the ε-arrow means "done with the 0s".', tryStrings: ['ε', '0011', '10'] },
+          { t: 'quiz', q: 'In the NFA above (p -ε-> q), which states are active before reading anything?', options: ['{p}', '{q}', '{p,q}', '∅'], answer: 2, why: 'Start in p, and the ε-arrow lets a clone be in q for free: E({p}) = {p,q}.' },
+        ],
+      },
+      {
+        heading: 'Are NFAs more powerful? Nope!',
+        blocks: [
+          { t: 'say', text: 'Surprise: every NFA can be turned into a DFA that accepts the same language. Guessing saves STATES, not POWER.' },
+          { t: 'say', text: 'The trick: a DFA can simulate all clones at once by remembering the **set** of states they are in. There are only finitely many sets (2^n), so it is still finite.' },
+          { t: 'formal', text: 'Theorem: a language is regular ⟺ some NFA recognizes it ⟺ some DFA recognizes it.' },
+          { t: 'quiz', q: 'An NFA has 4 states. At most how many states does the subset-construction DFA need?', options: ['4', '8', '16', 'infinitely many'], answer: 2, why: 'One DFA state per subset of the 4 NFA states: 2^4 = 16 (often far fewer are reachable).' },
+          { t: 'yourTurn', challengeId: 'nfa-a-then-b', text: 'Draw the a-then-b NFA yourself, with at most 3 states.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'subset',
+    emoji: '🧩',
+    title: 'NFA to DFA: the subset construction',
+    summary: 'Step by step, with a table. A guaranteed exam question.',
+    steps: [
+      {
+        heading: 'The idea in one sentence',
+        blocks: [
+          { t: 'say', text: 'Each DFA state is a **set** of NFA states: the answer to "which states could my clones be in right now?".' },
+          { t: 'formal', text: 'Start: `E({q0})`.\nArrow: from set S on symbol a go to `E( ∪ δ(q, a) for q in S )`.\nAccepting: every set that contains at least one state of F.' },
+          { t: 'tip', text: 'Only build sets you can actually reach from the start. And if a step leads nowhere, the answer is ∅: a dead state that loops to itself.' },
+        ],
+      },
+      {
+        heading: 'Worked example (no ε)',
+        blocks: [
+          { t: 'say', text: 'NFA for "ends with 10". Start in {p}. Reading 1 from p: p loops AND guesses q, so {p,q}. Reading 0 from {p,q}: p gives p, q gives r, so {p,r}.' },
+          { t: 'demo', machine: () => libraryNFA('ends-10')!.machine(), caption: 'The NFA we convert.', tryStrings: ['10', '110', '101'] },
+          { t: 'subsetTable', nfaId: 'ends-10' },
+          { t: 'say', text: 'Three rows, so the DFA has 3 states. {p,r} contains the accepting r, so it is accepting.' },
+        ],
+      },
+      {
+        heading: 'Worked example with ε-arrows',
+        blocks: [
+          { t: 'say', text: 'With ε-arrows, do ONE extra thing after every move: close under ε. And do not forget the start state!' },
+          { t: 'demo', machine: () => libraryNFA('sipser-n4')!.machine(), caption: 'Start q1 has an ε-arrow to q3, so the DFA starts in {q1,q3}.', tryStrings: ['a', 'b', 'ba', 'baba'] },
+          { t: 'subsetTable', nfaId: 'sipser-n4' },
+          { t: 'quiz', q: 'Why is {q1,q3} accepting here?', options: ['It is the start state', 'It contains q1, which is accepting in the NFA', 'Because q3 has an ε-arrow'], answer: 1, why: 'A set is accepting exactly when it contains an accepting NFA state.' },
+        ],
+      },
+      {
+        heading: 'Your turn',
+        blocks: [
+          { t: 'lab', nfaId: 'eps-loop', text: 'Fill in the table yourself in the lab. It checks every cell and explains mistakes.' },
+          { t: 'yourTurn', challengeId: 'convert-ends-10', text: 'Then draw a converted DFA in the editor. It is graded by exact equivalence with the NFA.' },
+        ],
+      },
+    ],
+  },
+);
+
 export const UPCOMING_LESSONS = [
-  'NFAs: guessing, epsilon moves, and why they are not more powerful',
-  'NFA to DFA: the subset construction, step by step',
   'Combining DFAs: product construction for AND and OR',
   'Complement, and why flipping fails for NFAs',
   'Regular expressions and DFA to regex (GNFA)',

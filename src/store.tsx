@@ -40,6 +40,8 @@ export interface Progress {
   lessons: Record<string, { done: boolean; quizCorrect: number; quizTotal: number }>;
   mistakes: Mistake[];
   sandbox?: Machine;
+  /** Lab completions, e.g. "subset-ends-10". */
+  labs?: Record<string, { done: boolean; autoSolved: boolean }>;
 }
 
 const KEY = 'automata-gym-progress';

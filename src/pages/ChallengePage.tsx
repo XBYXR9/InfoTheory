@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { Challenge, CHALLENGES, GROUPS, challengesInGroup } from '../content/challenges';
 import { emptyMachine, Machine, cloneMachine } from '../lib/types';
 import { validateFA } from '../lib/validate';
-import { explainWrong, gradeFA, GradeResult, showString } from '../lib/grader';
+import { explainWrong, gradeEquivalence, gradeFA, GradeResult, showString } from '../lib/grader';
+import { checkConstraints } from '../lib/constraints';
 import { computeStars, isUnlocked } from '../lib/progressRules';
 import AutomatonEditor, { Highlight } from '../components/AutomatonEditor';
 import TestPanel from '../components/TestPanel';
@@ -20,7 +21,9 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
   const [play, setPlay] = useState<{ w: string; nonce: number } | null>(null);
   const [confirmSolution, setConfirmSolution] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
-  const issues = useMemo(() => validateFA(machine), [machine]);
+  const [viewKey, setViewKey] = useState(0);
+  const issues = useMemo(() => [...validateFA(machine), ...checkConstraints(machine, c.constraints)], [machine, c]);
+  const reference = useMemo(() => c.reference?.(), [c]);
 
   const change = (m: Machine) => {
     setMachine(m);
@@ -29,7 +32,12 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
   };
 
   const grade = () => {
-    const r = gradeFA(machine, c.predicate, c.maxLen ?? 12);
+    const broken = checkConstraints(machine, c.constraints).map((i) => ({ ...i, level: 'error' as const }));
+    const r: GradeResult = broken.length
+      ? { status: 'invalid', issues: broken }
+      : reference
+        ? gradeEquivalence(machine, reference)
+        : gradeFA(machine, c.predicate, c.maxLen ?? 12);
     setResult(r);
     if (r.status === 'wrong') {
       patchChallenge(c.id, { attempts: p.attempts + 1 });
@@ -45,6 +53,7 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
   const next = group[idx + 1];
   const nextOpen = next && isUnlocked(idx + 1, group.map((g) => progress.challenges[g.id]?.solved ?? false));
   const solution = useMemo(() => c.solution(), [c]);
+  const libId = c.group === 'convert' ? c.id.replace(/^convert-/, '') : null;
 
   return (
     <div className="challenge-page">
@@ -60,6 +69,13 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
             <div><span className="pill bad">not in</span> {c.examples.no.join(', ')}</div>
           </div>
         </div>
+        {reference && (
+          <div className="card">
+            <div className="card-title">🔮 The NFA to convert</div>
+            <MachineDemo machine={reference} height={190} />
+            {libId && <button className="link small" onClick={() => nav({ name: 'subsetLab', id: libId })}>Practise this one in the Subset Construction Lab →</button>}
+          </div>
+        )}
         <div className="card think">
           <div className="card-title">🤔 What do I need to remember?</div>
           <Rich text={c.think} />
@@ -88,7 +104,7 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
       </aside>
 
       <main className="center">
-        <AutomatonEditor value={machine} onChange={change} highlight={hl} issues={issues} historyKey={c.id} />
+        <AutomatonEditor value={machine} onChange={change} highlight={hl} issues={issues} historyKey={`${c.id}-${viewKey}`} />
       </main>
 
       <aside className="panel right">
@@ -124,7 +140,11 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
             )}
             {result.status === 'correct' && (
               <>
-                <div className="card-title">🎉 Correct! Checked all {result.checked.toLocaleString()} strings up to length {result.maxLen}.</div>
+                <div className="card-title">
+                  {Number.isFinite(result.checked)
+                    ? `🎉 Correct! Checked all ${result.checked.toLocaleString()} strings up to length ${result.maxLen}.`
+                    : '🎉 Correct! Your DFA is exactly equivalent to the NFA (checked for ALL strings, not just short ones).'}
+                </div>
                 <Stars n={computeStars(p.hintsUsed, p.solutionShown)} />
                 <div className="small">Your write-up (this is what earns marks):</div>
                 <MeaningsTable machine={machine} />
@@ -151,7 +171,7 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
           <MachineDemo machine={solution} tryStrings={[...c.examples.yes.slice(0, 3), ...c.examples.no.slice(0, 3)]} height={330} />
           <MeaningsTable machine={solution} />
           <div className="row">
-            <button onClick={() => { change(cloneMachine(solution)); setShowSolution(false); }}>Copy into my editor</button>
+            <button onClick={() => { change(cloneMachine(solution)); setViewKey((k) => k + 1); setShowSolution(false); }}>Copy into my editor</button>
             <button onClick={() => setShowSolution(false)}>Close</button>
           </div>
         </Modal>
@@ -200,7 +220,7 @@ function ChallengeGroups({ nav, progress }: { nav: Nav; groups: string[]; progre
       })}
       <section className="group coming">
         <h2>🚧 Coming next</h2>
-        <p className="muted small">NFA design, NFA to DFA, product AND/OR, binary multiples, prefix balance, bug hunts, PDAs, Turing machines, grammars, graphs and reductions. See the roadmap on the home screen.</p>
+        <p className="muted small">Product AND/OR, binary multiples, prefix balance, bug hunts, PDAs, Turing machines, grammars, graphs and reductions. See the roadmap on the home screen.</p>
       </section>
     </div>
   );

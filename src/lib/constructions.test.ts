@@ -85,3 +85,12 @@ describe('layout', () => {
     expect(new Set(xs).size).toBe(3);
   });
 });
+
+import { blockedBy, distToSegment } from './geometry';
+describe('geometry', () => {
+  it('detects arrows that would cross a state', () => {
+    expect(distToSegment({ x: 5, y: 3 }, { x: 0, y: 0 }, { x: 10, y: 0 })).toBe(3);
+    expect(blockedBy({ x: 0, y: 0 }, { x: 300, y: 0 }, [{ x: 150, y: 5 }])).toBe(true);
+    expect(blockedBy({ x: 0, y: 0 }, { x: 300, y: 0 }, [{ x: 150, y: 120 }])).toBe(false);
+  });
+});

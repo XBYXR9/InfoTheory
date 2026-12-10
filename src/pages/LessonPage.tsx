@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Block, Lesson, LESSONS, UPCOMING_LESSONS } from '../content/lessons';
 import { challengeById } from '../content/challenges';
 import { MachineDemo, Rich } from '../components/bits';
+import { libraryNFA } from '../content/nfaLibrary';
+import { subsetConstruction } from '../lib/constructions';
 import { useProgress } from '../store';
 import { Nav } from '../App';
 
@@ -55,6 +57,33 @@ function BlockView({ b, nav, onQuiz }: { b: Block; nav: Nav; onQuiz: (c: boolean
       return <MachineDemo machine={b.machine()} caption={b.caption} tryStrings={b.tryStrings} />;
     case 'quiz':
       return <Quiz block={b} onAnswer={onQuiz} />;
+    case 'subsetTable': {
+      const nfa = libraryNFA(b.nfaId)!.machine();
+      const { rows } = subsetConstruction(nfa);
+      const label = (k: string) => rows.find((r) => r.key === k)!.label;
+      return (
+        <table className="subset-table lesson-table">
+          <thead><tr><th>DFA state</th>{nfa.alphabet.map((a) => <th key={a}>on {a}</th>)}<th>accepting?</th></tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.key}>
+                <td className="mono">{i === 0 ? '→ ' : ''}{r.label}</td>
+                {nfa.alphabet.map((a) => <td key={a} className="mono">{label(r.on[a])}</td>)}
+                <td>{r.accepting ? '✅ yes' : 'no'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
+    case 'lab':
+      return (
+        <div className="card your-turn">
+          <div className="card-title">🧩 Lab time</div>
+          <p><Rich text={b.text} /></p>
+          <button className="primary" onClick={() => nav({ name: 'subsetLab', id: b.nfaId })}>Open the Subset Construction Lab →</button>
+        </div>
+      );
     case 'yourTurn': {
       const c = challengeById(b.challengeId);
       return (

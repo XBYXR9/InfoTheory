@@ -4,6 +4,8 @@ import { join } from 'path';
 import { CHALLENGES } from './challenges';
 import { gradeFA } from '../lib/grader';
 import { validateFA } from '../lib/validate';
+import { gradeEquivalence } from '../lib/grader';
+import { checkConstraints } from '../lib/constraints';
 
 describe('every challenge solution is correct', () => {
   for (const c of CHALLENGES) {
@@ -15,6 +17,9 @@ describe('every challenge solution is correct', () => {
       for (const w of c.examples.yes) expect(c.predicate(w === 'ε' ? '' : w)).toBe(true);
       for (const w of c.examples.no) expect(c.predicate(w === 'ε' ? '' : w)).toBe(false);
       for (const s of sol.states) expect(s.meaning.length).toBeGreaterThan(0);
+      expect(checkConstraints(sol, c.constraints)).toEqual([]);
+      if (c.reference) expect(gradeEquivalence(sol, c.reference()).status).toBe('correct');
+      expect(sol.kind).toBe(c.kind);
     });
   }
   it('ids are unique', () => {

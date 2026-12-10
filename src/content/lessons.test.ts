@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LESSONS } from './lessons';
 import { challengeById } from './challenges';
 import { validateFA } from '../lib/validate';
+import { libraryNFA } from './nfaLibrary';
 
 describe('lessons', () => {
   for (const l of LESSONS) {
@@ -13,6 +14,7 @@ describe('lessons', () => {
           expect(b.answer).toBeLessThan(b.options.length);
         }
         if (b.t === 'yourTurn') expect(challengeById(b.challengeId)).toBeDefined();
+        if (b.t === 'subsetTable' || b.t === 'lab') expect(libraryNFA(b.nfaId)).toBeDefined();
         if (b.t === 'demo') expect(validateFA(b.machine()).filter((i) => i.level === 'error')).toEqual([]);
         // short paragraphs only: no walls of text
         if ('text' in b) expect(b.text.length).toBeLessThan(400);

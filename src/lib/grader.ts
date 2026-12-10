@@ -2,6 +2,7 @@
 import { Machine } from './types';
 import { acceptingSet, describeRun, initialSet, stepSet } from './fa';
 import { Issue, hasErrors, validateFA } from './validate';
+import { equivalent } from './constructions';
 
 export type Predicate = (w: string) => boolean;
 
@@ -60,4 +61,23 @@ export function explainWrong(r: Extract<GradeResult, { status: 'wrong' }>): stri
   return r.verdict === 'wrongly-accepted'
     ? `Your machine ACCEPTS ${s}, but that string is NOT in the language. Something lets it through.`
     : `Your machine REJECTS ${s}, but that string IS in the language. It should end in an accepting state.`;
+}
+
+/**
+ * Exact grading against a reference machine (used for NFA to DFA conversions).
+ * Uses the product of the two subset constructions, so it checks ALL strings, not just short ones,
+ * and still returns a shortest counterexample.
+ */
+export function gradeEquivalence(m: Machine, reference: Machine): GradeResult {
+  const issues = validateFA(m).filter((i) => i.level === 'error');
+  if (hasErrors(issues)) return { status: 'invalid', issues };
+  const r = equivalent(m, reference, reference.alphabet);
+  if (r.equal) return { status: 'correct', checked: Infinity, maxLen: Infinity };
+  return {
+    status: 'wrong',
+    checked: 0,
+    counterexample: r.counterexample,
+    verdict: r.acceptedBy === 'first' ? 'wrongly-accepted' : 'wrongly-rejected',
+    trace: describeRun(m, r.counterexample),
+  };
 }
