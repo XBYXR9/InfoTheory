@@ -4,7 +4,7 @@ import { Challenge, CHALLENGES, GROUPS, challengesInGroup } from '../content/cha
 import { emptyMachine, Machine, cloneMachine } from '../lib/types';
 import { validateFA } from '../lib/validate';
 import { gradePDA, validatePDA } from '../lib/pda';
-import { WordsCard } from '../components/bits';
+import { WordsCard, SymbolsPanel } from '../components/bits';
 import PdaTestPanel from '../components/PdaTestPanel';
 import TmTestPanel from '../components/TmTestPanel';
 import { gradeTMCompute, gradeTMDecide, validateTM } from '../lib/tm';
@@ -167,6 +167,7 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
             {libId && <button className="link small" onClick={() => nav({ name: 'subsetLab', id: libId })}>Practise this one in the Subset Construction Lab →</button>}
           </div>
         )}
+        <SymbolsPanel text={[c.task, c.think, ...c.hints].join(' ')} />
         <div className="card think">
           <div className="card-title">🤔 What do I need to remember?</div>
           <Rich text={c.think} />

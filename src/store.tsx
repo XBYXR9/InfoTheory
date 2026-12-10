@@ -58,6 +58,8 @@ export interface Progress {
   /** Lab completions, e.g. "subset-ends-10". */
   labs?: Record<string, { done: boolean; autoSolved: boolean }>;
   exams?: ExamRecord[];
+  /** Terms and symbols marked "I mix this up" (ids like "sym:delta", "def:nfa"). */
+  confused?: string[];
 }
 
 const KEY = 'automata-gym-progress';
@@ -170,6 +172,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   return (
     <ProgressContext.Provider value={{ progress, update, challenge, patchChallenge, addMistake, reset }}>{children}</ProgressContext.Provider>
   );
+}
+
+/** Like useProgress, but null outside the provider (for tiny shared pieces). */
+export function useProgressMaybe(): Ctx | null {
+  return useContext(ProgressContext);
 }
 
 export function useProgress(): Ctx {

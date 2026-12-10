@@ -13,6 +13,7 @@ import { gradeTMCompute, gradeTMDecide, validateTM } from '../lib/tm';
 import { GRAPH_PUZZLES } from './graphPuzzles';
 import { MAP_LANGUAGES, RING_ORDER } from './classMap';
 import { TOOL_TREE } from './toolGuide';
+import { DEFINITIONS, SYMBOLS, lookup, symbolsIn, TIP_SYMBOLS, TIP_WORDS } from './glossary';
 import { DESCRIBE_ITEMS } from './describeGrammar';
 import { BUG_HUNTS } from './bugHunts';
 import { CLOSURE_PROOFS, parseTemplate } from './proofTemplates';
@@ -177,4 +178,22 @@ describe('proof templates parse', () => {
       }
       for (const x of parts) if (typeof x === 'string') expect(x).not.toMatch(/\{\{|\}\}/);
     });
+});
+
+describe('glossary', () => {
+  it('ids are unique and entries complete', () => {
+    expect(new Set(SYMBOLS.map((s) => s.id)).size).toBe(SYMBOLS.length);
+    expect(new Set(DEFINITIONS.map((s) => s.id)).size).toBe(DEFINITIONS.length);
+    for (const s of SYMBOLS) for (const f of [s.sym, s.say, s.plain, s.example]) expect(f.length).toBeGreaterThan(0);
+    for (const d of DEFINITIONS) for (const f of [d.plain, d.formal, d.exam]) expect(f.length).toBeGreaterThan(10);
+  });
+  it('every tooltip token resolves', () => {
+    for (const t of [...TIP_SYMBOLS, ...TIP_WORDS]) expect(lookup(t), t).not.toBeNull();
+  });
+  it('finds symbols in text, longest first', () => {
+    const found = symbolsIn('L ⊆ Σ* and δ(q, a)').map((s) => s.sym);
+    expect(found).toContain('Σ*');
+    expect(found).toContain('δ');
+    expect(found).toContain('⊆');
+  });
 });

@@ -14,6 +14,7 @@ import TmTestPanel from '../components/TmTestPanel';
 import { VERDICT_LABEL } from '../lib/grader';
 import { IssuesList, MeaningsTable, Rich, Stars } from '../components/bits';
 import { Mistake, savePath, useProgress } from '../store';
+import { DEFINITIONS, SYMBOLS } from '../content/glossary';
 import { Nav } from '../App';
 
 export function Home({ nav }: { nav: Nav }) {
@@ -124,6 +125,16 @@ export function Sandbox() {
   );
 }
 
+function describeConfused(id: string): string {
+  const [kind, key] = id.split(':');
+  if (kind === 'sym') {
+    const x = SYMBOLS.find((y) => y.id === key);
+    return x ? `${x.sym} (say ${x.say}): ${x.plain}` : id;
+  }
+  const d = DEFINITIONS.find((y) => y.id === key);
+  return d ? `${d.term}: ${d.plain}` : id;
+}
+
 export function Notebook({ nav }: { nav: Nav }) {
   const { progress, update } = useProgress();
   const [showResolved, setShowResolved] = useState(false);
@@ -149,6 +160,25 @@ export function Notebook({ nav }: { nav: Nav }) {
         <div className="spacer" />
         {open > 0 && <button className="primary" onClick={() => nav({ name: 'exam' })}>🔥 Practise these in a weak-spot paper</button>}
       </div>
+      {(progress.confused ?? []).length > 0 && !showResolved && (
+        <div className="card">
+          <div className="card-title">🤯 Terms and symbols to review ({progress.confused!.length})</div>
+          {progress.confused!.map((id) => {
+            const hit = describeConfused(id);
+            return (
+              <div key={id} className="mistake-line small row">
+                <span>{hit}</span>
+                <div className="spacer" />
+                <button className="small" onClick={() => update((p) => ({ ...p, confused: (p.confused ?? []).filter((x) => x !== id) }))}>✅ I get it now</button>
+              </div>
+            );
+          })}
+          <div className="row">
+            <button className="link small" onClick={() => nav({ name: 'dictionary' })}>Symbol dictionary →</button>
+            <button className="link small" onClick={() => nav({ name: 'definitions' })}>Definitions →</button>
+          </div>
+        </div>
+      )}
       {groups.length === 0 && (
         <div className="card">{showResolved ? 'Nothing marked as understood yet.' : 'No open mistakes. Either you are a genius or you have not graded anything. 😄'}</div>
       )}

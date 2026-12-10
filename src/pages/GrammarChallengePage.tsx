@@ -4,7 +4,7 @@ import { Challenge, challengesInGroup } from '../content/challenges';
 import { gradeGrammar, leftmostDerivation, parseTrees } from '../lib/cfg';
 import { showString } from '../lib/grader';
 import { computeStars, isUnlocked } from '../lib/progressRules';
-import { Modal, Rich, Stars } from '../components/bits';
+import { Modal, Rich, Stars, SymbolsPanel } from '../components/bits';
 import { GrammarBox, ParseTreeView, useGrammar } from '../components/grammar';
 import { useProgress } from '../store';
 import { Nav } from '../App';
@@ -60,6 +60,7 @@ export default function GrammarChallengePage({ challenge: c, nav }: { challenge:
             <div><span className="pill bad">not in</span> {c.examples.no.join(', ')}</div>
           </div>
         </div>
+        <SymbolsPanel text={[c.task, c.think, ...c.hints].join(' ')} />
         <div className="card think">
           <div className="card-title">🤔 What do I need to remember?</div>
           <Rich text={c.think} />

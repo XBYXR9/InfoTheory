@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Block, Lesson, LESSONS, UPCOMING_LESSONS } from '../content/lessons';
 import { challengeById } from '../content/challenges';
-import { MachineDemo, Rich, WordsCard } from '../components/bits';
+import { MachineDemo, Rich, SymbolsPanel, WordsCard } from '../components/bits';
 import { libraryNFA } from '../content/nfaLibrary';
 import { subsetConstruction } from '../lib/constructions';
 import { useProgress } from '../store';
@@ -129,6 +129,7 @@ export default function LessonPage({ lesson, nav }: { lesson: Lesson; nav: Nav }
         ))}
         <span className="muted small">Step {step + 1} of {lesson.steps.length}</span>
       </div>
+      <SymbolsPanel text={JSON.stringify(lesson)} />
       <h2>{s.heading}</h2>
       <div className="blocks" key={step}>
         {s.blocks.map((b, i) => (

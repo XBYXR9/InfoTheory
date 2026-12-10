@@ -6,22 +6,86 @@ import AutomatonEditor, { Highlight } from './AutomatonEditor';
 import TestPanel from './TestPanel';
 import PdaTestPanel from './PdaTestPanel';
 import TmTestPanel from './TmTestPanel';
+import { lookup, symbolsIn, TIP_SYMBOLS, TIP_WORDS } from '../content/glossary';
+import { useProgressMaybe } from '../store';
+
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const TIP_RE = new RegExp(`(${TIP_SYMBOLS.map(esc).join('|')})|\\b(${[...TIP_WORDS].sort((a, b) => b.length - a.length).map(esc).join('|')})\\b`, 'gi');
+
+/** A word or symbol with its plain meaning on hover. Click: "I mix this up" (goes to the notebook). */
+export function Term({ id, tip, children }: { id: string; tip: string; children: ReactNode }) {
+  const ctx = useProgressMaybe();
+  const marked = !!ctx?.progress.confused?.includes(id);
+  return (
+    <span
+      className={`term ${marked ? 'marked' : ''}`}
+      data-tip={`${tip}${ctx ? (marked ? '  (On your review list. Click to remove.)' : '  (Click: add to my review list.)') : ''}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        ctx?.update((p) => {
+          const list = p.confused ?? [];
+          return { ...p, confused: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] };
+        });
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Plain text with the first mention of each known term or symbol underlined. */
+function withTips(text: string, seen: Set<string>, key: { k: number }): ReactNode[] {
+  const out: ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  TIP_RE.lastIndex = 0;
+  while ((m = TIP_RE.exec(text))) {
+    const hit = lookup(m[1] ?? m[2]);
+    if (!hit || seen.has(hit.id)) continue;
+    seen.add(hit.id);
+    if (m.index > last) out.push(text.slice(last, m.index));
+    out.push(<Term key={`t${key.k++}`} id={hit.id} tip={hit.tip}>{m[0]}</Term>);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+/** "Symbols you will need" for a piece of content: a collapsible cheat sheet. */
+export function SymbolsPanel({ text }: { text: string }) {
+  const list = symbolsIn(text);
+  if (!list.length) return null;
+  return (
+    <details className="card symbols-panel">
+      <summary className="card-title">🔣 Symbols you will need ({list.length})</summary>
+      {list.map((s) => (
+        <div key={s.id} className="sym-line small">
+          <span className="sym-big">{s.sym}</span>
+          <span><span className="muted">say {s.say}.</span> {s.plain}</span>
+        </div>
+      ))}
+    </details>
+  );
+}
 
 /** Tiny inline formatter: **bold**, `code`. Keeps content files readable. */
-export function Rich({ text }: { text: string }) {
+export function Rich({ text, tips = true }: { text: string; tips?: boolean }) {
   const parts: ReactNode[] = [];
+  const seen = new Set<string>();
+  const key = { k: 1000 };
+  const plain = (s: string) => (tips ? withTips(s, seen, key) : [s]);
   const re = /(\*\*[^*]+\*\*|`[^`]+`)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let k = 0;
   while ((m = re.exec(text))) {
-    if (m.index > last) parts.push(text.slice(last, m.index));
+    if (m.index > last) parts.push(...plain(text.slice(last, m.index)));
     const t = m[0];
     if (t.startsWith('**')) parts.push(<strong key={k++}>{t.slice(2, -2)}</strong>);
     else parts.push(<code key={k++}>{t.slice(1, -1)}</code>);
     last = m.index + t.length;
   }
-  if (last < text.length) parts.push(text.slice(last));
+  if (last < text.length) parts.push(...plain(text.slice(last)));
   return <>{parts}</>;
 }
 

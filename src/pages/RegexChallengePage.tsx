@@ -6,7 +6,7 @@ import { equivalent } from '../lib/constructions';
 import { accepts } from '../lib/fa';
 import { showString } from '../lib/grader';
 import { computeStars, isUnlocked } from '../lib/progressRules';
-import { MachineDemo, Modal, Rich, Stars } from '../components/bits';
+import { MachineDemo, Modal, Rich, Stars, SymbolsPanel } from '../components/bits';
 import { useProgress } from '../store';
 import { Nav } from '../App';
 
@@ -91,6 +91,7 @@ export default function RegexChallengePage({ challenge: c, nav }: { challenge: C
             <div><span className="pill bad">not in</span> {c.examples.no.join(', ')}</div>
           </div>
         </div>
+        <SymbolsPanel text={[c.task, c.think, ...c.hints].join(' ')} />
         <div className="card think">
           <div className="card-title">🤔 What do I need to remember?</div>
           <Rich text={c.think} />

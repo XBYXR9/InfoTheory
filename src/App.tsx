@@ -20,6 +20,7 @@ import ClassMap from './pages/ClassMap';
 import ToolGuide from './pages/ToolGuide';
 import BugHunt from './pages/BugHunt';
 import ProofWorkshop from './pages/ProofWorkshop';
+import { Definitions, Dictionary } from './pages/Dictionary';
 
 export type Route =
   | { name: 'home' }
@@ -41,6 +42,8 @@ export type Route =
   | { name: 'toolGuide' }
   | { name: 'bugHunt' }
   | { name: 'proofs' }
+  | { name: 'dictionary' }
+  | { name: 'definitions' }
   | { name: 'notebook' }
   | { name: 'progress' };
 
@@ -58,7 +61,9 @@ const NAV: { route: Route; label: string; icon: string; match: Route['name'][]; 
   { route: { name: 'grammarLab' }, label: 'Grammar Lab', icon: '🌳', match: ['grammarLab'] },
   { route: { name: 'graphLab' }, label: 'Graph Lab', icon: '🕸️', match: ['graphLab'] },
   { route: { name: 'reductionLab' }, label: 'Reduction Lab', icon: '🔁', match: ['reductionLab'] },
-  { route: { name: 'classMap' }, label: 'Class map', icon: '🪆', match: ['classMap'], section: 'Reference' },
+  { route: { name: 'dictionary' }, label: 'Symbols', icon: '🔣', match: ['dictionary'], section: 'Reference' },
+  { route: { name: 'definitions' }, label: 'Definitions', icon: '📐', match: ['definitions'] },
+  { route: { name: 'classMap' }, label: 'Class map', icon: '🪆', match: ['classMap'] },
   { route: { name: 'toolGuide' }, label: 'Which tool?', icon: '🧭', match: ['toolGuide'] },
   { route: { name: 'exam' }, label: 'Exam Mode', icon: '⏱️', match: ['exam'], section: 'Practice' },
   { route: { name: 'bugHunt' }, label: 'Bug Hunt', icon: '🐞', match: ['bugHunt'] },
@@ -68,7 +73,7 @@ const NAV: { route: Route; label: string; icon: string; match: Route['name'][]; 
   { route: { name: 'progress' }, label: 'Progress', icon: '📈', match: ['progress'] },
 ];
 
-const SOON = ['Dictionary', 'Definitions', 'Flashcards'];
+const SOON = ['Flashcards'];
 
 function Shell() {
   const [route, setRoute] = useState<Route>({ name: 'home' });
@@ -98,6 +103,8 @@ function Shell() {
     case 'toolGuide': page = <ToolGuide nav={nav} />; break;
     case 'bugHunt': page = <BugHunt nav={nav} />; break;
     case 'proofs': page = <ProofWorkshop nav={nav} />; break;
+    case 'dictionary': page = <Dictionary nav={nav} />; break;
+    case 'definitions': page = <Definitions nav={nav} />; break;
     case 'pumping': page = <PumpingGame key={route.id ?? 'list'} nav={nav} id={route.id} />; break;
     case 'exam': page = <ExamMode nav={nav} />; break;
     case 'gnfaLab': page = <GnfaLab key={route.challengeId ?? 'free'} nav={nav} challengeId={route.challengeId} />; break;
