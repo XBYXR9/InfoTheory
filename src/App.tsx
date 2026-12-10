@@ -18,6 +18,8 @@ import GraphLab from './pages/GraphLab';
 import ReductionLab from './pages/ReductionLab';
 import ClassMap from './pages/ClassMap';
 import ToolGuide from './pages/ToolGuide';
+import BugHunt from './pages/BugHunt';
+import ProofWorkshop from './pages/ProofWorkshop';
 
 export type Route =
   | { name: 'home' }
@@ -37,6 +39,8 @@ export type Route =
   | { name: 'reductionLab' }
   | { name: 'classMap' }
   | { name: 'toolGuide' }
+  | { name: 'bugHunt' }
+  | { name: 'proofs' }
   | { name: 'notebook' }
   | { name: 'progress' };
 
@@ -57,6 +61,8 @@ const NAV: { route: Route; label: string; icon: string; match: Route['name'][]; 
   { route: { name: 'classMap' }, label: 'Class map', icon: '🪆', match: ['classMap'], section: 'Reference' },
   { route: { name: 'toolGuide' }, label: 'Which tool?', icon: '🧭', match: ['toolGuide'] },
   { route: { name: 'exam' }, label: 'Exam Mode', icon: '⏱️', match: ['exam'], section: 'Practice' },
+  { route: { name: 'bugHunt' }, label: 'Bug Hunt', icon: '🐞', match: ['bugHunt'] },
+  { route: { name: 'proofs' }, label: 'Proof Workshop', icon: '📝', match: ['proofs'] },
   { route: { name: 'sandbox' }, label: 'Sandbox', icon: '🧪', match: ['sandbox'] },
   { route: { name: 'notebook' }, label: 'Mistakes', icon: '📓', match: ['notebook'] },
   { route: { name: 'progress' }, label: 'Progress', icon: '📈', match: ['progress'] },
@@ -90,6 +96,8 @@ function Shell() {
     case 'reductionLab': page = <ReductionLab nav={nav} />; break;
     case 'classMap': page = <ClassMap nav={nav} />; break;
     case 'toolGuide': page = <ToolGuide nav={nav} />; break;
+    case 'bugHunt': page = <BugHunt nav={nav} />; break;
+    case 'proofs': page = <ProofWorkshop nav={nav} />; break;
     case 'pumping': page = <PumpingGame key={route.id ?? 'list'} nav={nav} id={route.id} />; break;
     case 'exam': page = <ExamMode nav={nav} />; break;
     case 'gnfaLab': page = <GnfaLab key={route.challengeId ?? 'free'} nav={nav} challengeId={route.challengeId} />; break;

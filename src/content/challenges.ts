@@ -1034,3 +1034,58 @@ CHALLENGES.push(
     ideas: [['Cross off one 0, one 1 and one 2 per round', 'cross|mark'], ['Go back and repeat', 'back|repeat'], ['When the 0s are used up, check nothing else is left', 'no 0|remain|check|left'], ['Accept at the blank', 'accept|blank']],
   }, { decide: (w) => { const n = w.length / 3; return w === '0'.repeat(n) + '1'.repeat(n) + '2'.repeat(n); } }, 7),
 );
+
+// ---------------------------------------------------------------------------
+// Phase 10: the PDA challenges named in the spec (alphabet {a, b})
+// ---------------------------------------------------------------------------
+
+CHALLENGES.push(
+  pdaChallenge('pda-more-a', 'More a\'s than b\'s', {
+    alphabet: AB, start: 's',
+    states: [['s', 'Start: put down the bottom marker'], ['p', 'Stack holds the surplus of a\'s (A) or of b\'s (B)'], ['f', 'Ended with an A on top: more a\'s', true]],
+    edges: [['s', 'ε,ε->$', 'p'], ['p', 'a,$->A$|a,A->AA|a,B->ε|b,$->B$|b,B->BB|b,A->ε', 'p'], ['p', 'ε,A->A', 'f']],
+  }, (w) => count(w, 'a') > count(w, 'b'), {
+    task: 'Draw a PDA for **{ w ∈ {a,b}* | w has more a\'s than b\'s }** (any order, like aba or baa).',
+    think: 'Same trick as "equally many": the stack holds the surplus. At the end, is the surplus made of a\'s?',
+    hints: ['Push $ first. An a on top of B cancels it, otherwise push A. Mirror for b.', 'At the end, the surplus is on the stack. More a\'s means an A is on top.', 'Accept with ε, A → A into an accepting state (the input must be finished there).'],
+    model: 'Push $. The stack stores the surplus: different letters cancel (pop), equal letters are pushed. At the end of the input, if an A (a surplus a) is on top, accept.',
+    ideas: [['Mark the bottom of the stack', 'bottom|\\$|marker'], ['The stack stores the surplus', 'surplus|differen|extra'], ['Different letters cancel', 'cancel|pop'], ['Accept if a surplus a is on top at the end', 'accept|top']],
+  }),
+  pdaChallenge('pda-odd-mid-a', 'Odd length, a in the middle', {
+    alphabet: AB, start: 's',
+    states: [['s', 'Start: put down the bottom marker'], ['p', 'First half: one X per letter'], ['q', 'Second half: pop one X per letter'], ['f', 'Both halves equally long', true]],
+    edges: [['s', 'ε,ε->$', 'p'], ['p', 'a,ε->X|b,ε->X', 'p'], ['p', 'a,ε->ε', 'q'], ['q', 'a,X->ε|b,X->ε', 'q'], ['q', 'ε,$->ε', 'f']],
+  }, (w) => w.length % 2 === 1 && w[(w.length - 1) / 2] === 'a', {
+    task: 'Draw a PDA for **{ w ∈ {a,b}* | |w| is odd and the middle letter is a }**.',
+    think: 'Count the first half on the stack, guess the middle, then count the second half back down. The letters themselves do not matter, only the middle one.',
+    hints: ['Push X for every letter of the first half.', 'Guess the middle: read an a WITHOUT touching the stack and switch to popping.', 'Pop one X per letter; accept when $ is back on top.'],
+    model: 'Push $. Push an X for every letter. Nondeterministically guess the middle: it must be an a, read without changing the stack. Then pop one X per letter. Accept when only $ is left: both halves are equally long.',
+    ideas: [['Mark the bottom of the stack', 'bottom|\\$|marker'], ['Push one symbol per letter of the first half', 'push'], ['Guess the middle (it must be an a)', 'guess|middle'], ['Pop one per letter of the second half', 'pop'], ['Accept at the bottom marker', 'accept|bottom|only']],
+  }),
+  pdaChallenge('pda-twice-a', 'Twice as many a\'s as b\'s', {
+    alphabet: AB, start: 's',
+    states: [['s', 'Start: put down the bottom marker'], ['p', 'Stack: surplus as A (one per a) or B (one per missing a)'], ['r', 'A b used up one A and still needs one more'], ['f', 'Balanced: #a = 2·#b', true]],
+    edges: [['s', 'ε,ε->$', 'p'], ['p', 'a,$->A$|a,A->AA|a,B->ε|b,$->BB$|b,B->BBB', 'p'], ['p', 'b,A->ε', 'r'], ['r', 'ε,A->ε|ε,$->B$', 'p'], ['p', 'ε,$->ε', 'f']],
+  }, (w) => count(w, 'a') === 2 * count(w, 'b'), {
+    task: 'Draw a PDA for **{ w ∈ {a,b}* | #a(w) = 2 · #b(w) }** (any order, like aab, aba, baa).',
+    think: 'Each a is worth +1, each b is worth -2. Keep the running total on the stack: A plates for positive, B plates for negative.',
+    hints: ['An a cancels a B, otherwise pushes an A. A b with B or $ on top pushes two B\'s.', 'A b with an A on top pops it and still owes one: go to a helper state.', 'The helper pops one more A, or (if $ is on top) pushes one B. Accept at $.'],
+    model: 'Push $. Count with the stack: every a adds one (push A, or cancel a B), every b takes away two (pop two A, or push B plates when there are no A). A helper state handles a b that finds only one A. Accept when only $ is left: the total is zero.',
+    ideas: [['Mark the bottom of the stack', 'bottom|\\$|marker'], ['a counts +1, b counts -2', 'two|2|twice'], ['Use the stack for the running total (cancel or push)', 'cancel|push|pop'], ['Accept when the total is zero (only the marker left)', 'accept|zero|only']],
+  }, 9),
+  pdaChallenge('pda-wwr-aba', 'wwᴿ where w contains aba', {
+    alphabet: AB, start: 's',
+    states: [['s', 'Start: put down the bottom marker'], ['p0', 'Pushing w, no progress towards aba'], ['pa', 'Pushing w, last letter a'], ['pab', 'Pushing w, last letters ab'], ['seen', 'Pushing w, aba already seen'], ['q', 'Matching wᴿ against the stack'], ['f', 'Matched everything', true]],
+    edges: [['s', 'ε,ε->$', 'p0'], ['p0', 'b,ε->b', 'p0'], ['p0', 'a,ε->a', 'pa'], ['pa', 'a,ε->a', 'pa'], ['pa', 'b,ε->b', 'pab'], ['pab', 'a,ε->a', 'seen'], ['pab', 'b,ε->b', 'p0'], ['seen', 'a,ε->a|b,ε->b', 'seen'], ['seen', 'ε,ε->ε', 'q'], ['q', 'a,a->ε|b,b->ε', 'q'], ['q', 'ε,$->ε', 'f']],
+  }, (w) => {
+    if (w.length % 2) return false;
+    const h = w.slice(0, w.length / 2);
+    return h.includes('aba') && w.slice(w.length / 2) === [...h].reverse().join('');
+  }, {
+    task: 'Draw a PDA for **{ wwᴿ | w ∈ {a,b}* and w contains aba }**.',
+    think: 'Two jobs at once: the stack checks wwᴿ, and the STATES check "aba appeared in w", like a little DFA running on the first half.',
+    hints: ['Take the even-palindrome PDA (push, guess the middle, pop-match).', 'Split the pushing state into a DFA for "contains aba": nothing, a, ab, seen.', 'Only the "seen" state may guess the middle.'],
+    model: 'Push $. While pushing the first half w, the states remember progress towards aba (nothing, a, ab, seen), like a DFA. Only after aba was seen, guess the middle nondeterministically, then pop and match each letter of wᴿ. Accept when only $ is left.',
+    ideas: [['Push the first half', 'push'], ['States track progress towards aba (a small DFA)', 'state|dfa|progress|remember'], ['Guess the middle only after aba was seen', 'guess|middle'], ['Pop and match the second half', 'match|pop'], ['Accept at the bottom marker', 'accept|bottom|only']],
+  }),
+);

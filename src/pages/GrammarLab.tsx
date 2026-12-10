@@ -5,6 +5,41 @@ import { GrammarBox, ParseTreeView, useGrammar } from '../components/grammar';
 import { Rich } from '../components/bits';
 import { useProgress } from '../store';
 import { Nav } from '../App';
+import { DESCRIBE_ITEMS } from '../content/describeGrammar';
+
+function DescribeQuiz() {
+  const [i, setI] = useState(0);
+  const [pick, setPick] = useState<number | null>(null);
+  const item = DESCRIBE_ITEMS[i];
+  return (
+    <div className="card">
+      <p className="small">Exams often ask "what is L(G)?". Answer in set notation. Which set does this grammar generate? ({i + 1}/{DESCRIBE_ITEMS.length})</p>
+      <pre className="mono grammar-out">{item.grammar}</pre>
+      <div className="quiz-options">
+        {item.options.map((o, k) => (
+          <button key={k} className={`option ${pick === k ? (k === item.answer ? 'right' : 'wrong') : ''}`} onClick={() => setPick(k)}>{o.text}</button>
+        ))}
+      </div>
+      {pick !== null && (
+        <div className={`msg ${pick === item.answer ? 'ok' : 'warn'} small`}>
+          {pick === item.answer ? '✅ ' : `Not quite. A string that tells them apart: ${(() => {
+            const want = item.options[item.answer].pred, got = item.options[pick].pred;
+            for (let n = 0; n <= 6; n++) for (let m = 0; m < 1 << n; m++) {
+              const w = Array.from({ length: n }, (_, b) => ((m >> (n - 1 - b)) & 1 ? '1' : '0')).join('');
+              if (want(w) !== got(w)) return `"${w || 'ε'}" is ${got(w) ? '' : 'not '}in your set but ${want(w) ? '' : 'not '}in L(G).`;
+            }
+            return '';
+          })()} `}
+          {pick === item.answer && item.why}
+        </div>
+      )}
+      <div className="row">
+        <button disabled={i === 0} onClick={() => { setI(i - 1); setPick(null); }}>← Back</button>
+        <button disabled={i === DESCRIBE_ITEMS.length - 1} onClick={() => { setI(i + 1); setPick(null); }}>Next →</button>
+      </div>
+    </div>
+  );
+}
 
 const EXAMPLES: { title: string; text: string }[] = [
   { title: 'Arithmetic (ambiguous)', text: 'E → E+E | E*E | (E) | a' },
@@ -14,7 +49,7 @@ const EXAMPLES: { title: string; text: string }[] = [
   { title: 'aⁱbʲcᵏ, i = j or j = k', text: 'S → XC | AY\nX → aXb | ε\nC → cC | ε\nA → aA | ε\nY → bYc | ε' },
 ];
 
-type Tab = 'test' | 'ambiguity' | 'cnf';
+type Tab = 'test' | 'ambiguity' | 'cnf' | 'describe';
 
 export default function GrammarLab({ nav }: { nav: Nav }) {
   const { update } = useProgress();
@@ -49,9 +84,9 @@ export default function GrammarLab({ nav }: { nav: Nav }) {
       </div>
       <div className="card"><GrammarBox value={text} onChange={change} rows={5} /></div>
       <div className="row">
-        {(['test', 'ambiguity', 'cnf'] as Tab[]).map((t) => (
+        {(['test', 'ambiguity', 'cnf', 'describe'] as Tab[]).map((t) => (
           <button key={t} className={`part-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>
-            {t === 'test' ? '🔍 Parse a string' : t === 'ambiguity' ? '🔀 Ambiguity' : '🧱 Chomsky normal form'}
+            {t === 'test' ? '🔍 Parse a string' : t === 'ambiguity' ? '🔀 Ambiguity' : t === 'cnf' ? '🧱 Chomsky normal form' : '🔤 Describe L(G)'}
           </button>
         ))}
       </div>
@@ -97,6 +132,7 @@ export default function GrammarLab({ nav }: { nav: Nav }) {
         </div>
       )}
 
+      {tab === 'describe' && <DescribeQuiz />}
       {g && tab === 'cnf' && (
         <div className="card">
           <p className="small"><Rich text={'**Chomsky normal form**: every rule is A → BC (two variables) or A → a (one terminal). Only the start may have S → ε, and then the start never appears on a right side.'} /></p>

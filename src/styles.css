@@ -409,3 +409,9 @@ label.check { flex-direction: row; align-items: center; color: var(--text); }
 .breadcrumbs { margin-bottom: 10px; }
 .ring-4 { min-height: 70px; }
 .rings { position: sticky; top: 10px; }
+
+/* ---------- cloze, proofs ---------- */
+.cloze-text { line-height: 2.3; margin-bottom: 10px; }
+.cloze-gap { margin: 0 3px; padding: 2px 4px; background: #1c2537; color: var(--text, #e6edf6); border: 1px solid #4a5870; border-radius: 6px; font: inherit; }
+.cloze-gap.right { border-color: #2f9e6e; background: #17322a; }
+.cloze-gap.wrong { border-color: #e05a5a; background: #3a1c1c; }

@@ -13,6 +13,12 @@ import { gradeTMCompute, gradeTMDecide, validateTM } from '../lib/tm';
 import { GRAPH_PUZZLES } from './graphPuzzles';
 import { MAP_LANGUAGES, RING_ORDER } from './classMap';
 import { TOOL_TREE } from './toolGuide';
+import { DESCRIBE_ITEMS } from './describeGrammar';
+import { BUG_HUNTS } from './bugHunts';
+import { CLOSURE_PROOFS, parseTemplate } from './proofTemplates';
+import { makeRecognizer } from '../lib/cfg';
+import { pdaAccepts } from '../lib/pda';
+import { accepts } from '../lib/fa';
 import { maxClique, minVertexCover, minDominatingSet, coloringWith, chromaticNumber, eulerInfo } from '../lib/graph';
 
 describe('every challenge solution is correct', () => {
@@ -129,4 +135,46 @@ describe('class map and tool guide', () => {
     walk('start');
     expect(seen.size).toBe(Object.keys(TOOL_TREE).length);
   });
+});
+
+describe('describe L(G) items', () => {
+  for (const it2 of DESCRIBE_ITEMS)
+    it(it2.grammar.split('\n')[0], () => {
+      const inG = makeRecognizer(parseGrammar(it2.grammar));
+      const strings: string[] = [''];
+      for (let n = 1; n <= 8; n++) for (let m = 0; m < 1 << n; m++) strings.push(Array.from({ length: n }, (_, b) => ((m >> (n - 1 - b)) & 1 ? '1' : '0')).join(''));
+      for (const w of strings) expect(it2.options[it2.answer].pred(w), w).toBe(inG(w));
+      it2.options.forEach((o, k) => { if (k !== it2.answer) expect(strings.some((w) => o.pred(w) !== inG(w)), o.text).toBe(true); });
+    });
+});
+
+describe('bug hunts really have a bug', () => {
+  for (const h of BUG_HUNTS)
+    it(h.id, () => {
+      const m = h.machine();
+      const run = (w: string) => (m.kind === 'PDA' ? pdaAccepts(m, w) : accepts(m, w));
+      const g = m.kind === 'PDA' ? null : gradeFA(m, h.predicate, 10);
+      if (g) expect(g.status).toBe('wrong');
+      let found = false;
+      for (let n = 0; n <= 8 && !found; n++) for (let k = 0; k < 1 << n; k++) {
+        const w = Array.from({ length: n }, (_, b) => ((k >> (n - 1 - b)) & 1 ? '1' : '0')).join('');
+        if (run(w) !== h.predicate(w)) { found = true; break; }
+      }
+      expect(found).toBe(true);
+      for (const s of m.states) expect(s.meaning.length).toBeGreaterThan(0);
+    });
+});
+
+describe('proof templates parse', () => {
+  for (const p of CLOSURE_PROOFS)
+    it(p.id, () => {
+      const parts = parseTemplate(p.text);
+      const blanks = parts.filter((x) => typeof x !== 'string');
+      expect(blanks.length).toBeGreaterThan(2);
+      for (const b of blanks) if (typeof b !== 'string') {
+        expect(b.options.length).toBeGreaterThanOrEqual(2);
+        expect(b.options).toContain(b.answer);
+      }
+      for (const x of parts) if (typeof x === 'string') expect(x).not.toMatch(/\{\{|\}\}/);
+    });
 });
