@@ -9,6 +9,7 @@ import { gradeEquivalence } from '../lib/grader';
 import { checkConstraints } from '../lib/constraints';
 import { gradeGrammar, parseGrammar } from '../lib/cfg';
 import { gradePDA, validatePDA } from '../lib/pda';
+import { gradeTMCompute, gradeTMDecide, validateTM } from '../lib/tm';
 
 describe('every challenge solution is correct', () => {
   for (const c of CHALLENGES.filter((x) => x.grammar)) {
@@ -30,7 +31,17 @@ describe('every challenge solution is correct', () => {
       for (const idea of c.words!.ideas) expect(new RegExp(idea.re, 'i').test(c.words!.model), idea.text).toBe(true);
     });
   }
-  for (const c of CHALLENGES.filter((x) => !x.grammar && x.kind !== 'PDA')) {
+  for (const c of CHALLENGES.filter((x) => x.kind === 'TM')) {
+    it(c.id, () => {
+      const sol = c.solution();
+      expect(validateTM(sol).filter((i) => i.level !== 'info')).toEqual([]);
+      const g = c.compute ? gradeTMCompute(sol, c.compute.f, c.maxLen ?? 8, c.compute.anchored) : gradeTMDecide(sol, c.predicate, c.maxLen ?? 8);
+      expect(g).toMatchObject({ status: 'correct' });
+      for (const st of sol.states) expect(st.meaning.length).toBeGreaterThan(0);
+      for (const idea of c.words!.ideas) expect(new RegExp(idea.re, 'i').test(c.words!.model), idea.text).toBe(true);
+    });
+  }
+  for (const c of CHALLENGES.filter((x) => !x.grammar && x.kind !== 'PDA' && x.kind !== 'TM')) {
     it(c.id, () => {
       const sol = c.solution();
       // a full product grid may contain unreachable pairs; that is fine (and expected on paper)

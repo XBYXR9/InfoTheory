@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Block, Lesson, LESSONS, UPCOMING_LESSONS } from '../content/lessons';
 import { challengeById } from '../content/challenges';
-import { MachineDemo, Rich } from '../components/bits';
+import { MachineDemo, Rich, WordsCard } from '../components/bits';
 import { libraryNFA } from '../content/nfaLibrary';
 import { subsetConstruction } from '../lib/constructions';
 import { useProgress } from '../store';
@@ -84,6 +84,8 @@ function BlockView({ b, nav, onQuiz }: { b: Block; nav: Nav; onQuiz: (c: boolean
           <button className="primary" onClick={() => nav({ name: 'subsetLab', id: b.nfaId })}>Open the Subset Construction Lab →</button>
         </div>
       );
+    case 'words':
+      return <WordsCard words={b} title={b.title} intro={b.prompt} />;
     case 'goto':
       return (
         <div className="card your-turn">

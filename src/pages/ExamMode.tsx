@@ -161,7 +161,7 @@ export default function ExamMode({ nav }: { nav: Nav }) {
       const r = res[i];
       if (t.kind !== 'quiz' && r.status === 'wrong' && r.counterexample !== undefined) {
         const c = challengeById(t.challengeId)!;
-        addMistake({ challengeId: c.id, title: `Exam: ${c.title}`, counterexample: r.counterexample, verdict: r.detail.includes('should reject') || r.detail.includes('not in the language') ? 'wrongly-accepted' : 'wrongly-rejected', trace: r.detail });
+        addMistake({ challengeId: c.id, title: `Exam: ${c.title}`, counterexample: r.counterexample, verdict: r.verdict ?? (r.detail.includes('should reject') || r.detail.includes('not in the language') ? 'wrongly-accepted' : 'wrongly-rejected'), trace: r.detail });
       }
     });
   };

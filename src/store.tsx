@@ -1,3 +1,4 @@
+import type { Verdict } from './lib/grader';
 // Progress store. In the desktop app it is saved to %APPDATA%\Automata Gym\progress.json
 // (through the Electron preload bridge). In a plain browser it falls back to localStorage.
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
@@ -31,7 +32,7 @@ export interface Mistake {
   challengeId: string;
   title: string;
   counterexample: string;
-  verdict: 'wrongly-accepted' | 'wrongly-rejected';
+  verdict: Verdict;
   trace: string;
   at: number;
   /** "I understand it now" in the notebook */

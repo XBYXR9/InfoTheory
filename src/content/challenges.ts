@@ -5,6 +5,7 @@ import { buildDFA } from '../lib/build';
 import { substringDFA, binaryModDFA, binaryValueMod, balanceDFA, balanceOK } from '../lib/patterns';
 import { parseRegex, thompson } from '../lib/regex';
 import { buildPDA } from '../lib/pda';
+import { buildTM } from '../lib/tm';
 import { emptyMachine } from '../lib/types';
 import { buildNFA } from '../lib/build';
 import { Constraints } from '../lib/constraints';
@@ -42,9 +43,11 @@ export interface Challenge {
   grammar?: { answer: string };
   /** "Describe it in words" exam mode: a model description and the key ideas graders look for. */
   words?: { model: string; ideas: { text: string; re: string }[] };
+  /** Turing machine that computes: expected tape content for input w (null = not a valid input). */
+  compute?: { f: (w: string) => string | null; anchored?: boolean };
 }
 
-export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert' | 'and' | 'or' | 'binary' | 'balance' | 'regex' | 'toregex' | 'cfg' | 'pda';
+export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert' | 'and' | 'or' | 'binary' | 'balance' | 'regex' | 'toregex' | 'cfg' | 'pda' | 'tm';
 
 export interface ChallengeGroup {
   id: ChallengeGroupId;
@@ -64,6 +67,7 @@ export const GROUPS: ChallengeGroup[] = [
   { id: 'regex', title: 'Write a regular expression', emoji: '✍️', blurb: 'Type a regex for the language. Graded by exact equivalence: it must match every string, of any length.' },
   { id: 'cfg', title: 'Design a grammar', emoji: '🌳', blurb: 'Write a context-free grammar. Graded on every string up to length 10 (shorter for 3 letters).' },
   { id: 'pda', title: 'Pushdown automata', emoji: '🥞', blurb: 'An NFA plus a stack of plates. Graded on every string up to length 10, with the stack animated.' },
+  { id: 'tm', title: 'Turing machines', emoji: '🎞️', blurb: 'A tape, a head and a few rules. Compute things (+1, shifting) and decide languages a PDA can not.' },
   { id: 'toregex', title: 'DFA to regex', emoji: '🔄', blurb: 'Here is a DFA, give an equivalent regex. The GNFA Lab shows the systematic way.' },
 ];
 
@@ -925,4 +929,108 @@ CHALLENGES.push(
     model: 'Push $. Push a ( for every (. For every ) pop a (. If a ) comes when only $ is left, the branch is stuck. Accept when only $ is left at the end.',
     ideas: [['Mark the bottom of the stack', 'bottom|\\$|marker'], ['Push for every (', 'push'], ['Pop for every )', 'pop'], ['Accept when everything is closed (only the marker left)', 'accept|bottom|closed']],
   }),
+);
+
+// ---------------------------------------------------------------------------
+// Phase 6d: Turing machines
+// ---------------------------------------------------------------------------
+
+const TM_TIP =
+  'In the exam: draw states and arrows "read → write, move" (□ for blank, here written _). Say where the head starts and which state accepts. Many exams also want a high-level description: 3 to 5 numbered steps in plain words, not the arrows.';
+
+type TmSpec = Parameters<typeof buildTM>[0];
+type TmText = { task: string; think: string; hints: [string, string, string]; model: string; ideas: [string, string][] };
+
+function tmChallenge(id: string, title: string, spec: TmSpec, text: TmText, how: { decide: (w: string) => boolean } | { compute: (w: string) => string | null; anchored?: boolean; samples: string[] }, maxLen = 8): Challenge {
+  const compute = 'compute' in how ? { f: how.compute, anchored: how.anchored } : undefined;
+  const predicate = 'decide' in how ? how.decide : (w: string) => how.compute(w) !== null;
+  return {
+    id,
+    group: 'tm',
+    title,
+    kind: 'TM',
+    alphabet: spec.alphabet,
+    task: text.task,
+    think: text.think,
+    hints: text.hints,
+    examTip: TM_TIP,
+    examples: 'samples' in how ? { yes: how.samples, no: [] } : autoExamples(predicate, spec.alphabet.length > 2 ? 5 : 6, 4, spec.alphabet),
+    predicate,
+    solution: () => buildTM(spec),
+    maxLen,
+    compute,
+    words: { model: text.model, ideas: text.ideas.map(([t, re]) => ({ text: t, re })) },
+  };
+}
+
+const flip = (w: string) => [...w].map((c) => (c === '0' ? '1' : '0')).join('');
+const increment = (w: string) => (w === '' ? null : (BigInt('0b' + w) + 1n).toString(2).padStart(w.length, '0'));
+
+CHALLENGES.push(
+  tmChallenge('tm-flip', 'Flip every bit', {
+    alphabet: B, start: 'q',
+    states: [['q', 'Walking right, flipping each bit'], ['h', 'Reached the blank after the input: done', true]],
+    edges: [['q', '0 -> 1, R|1 -> 0, R', 'q'], ['q', '_ -> S', 'h']],
+  }, {
+    task: 'Build a TM that **flips every bit**: 0 becomes 1 and 1 becomes 0. Example: 0110 ↦ 1001. Halt in an accepting state.',
+    think: 'One pass from left to right is enough. What tells you the input is over?',
+    hints: ['The head starts on the first symbol. Rewrite it and move right.', 'The first blank _ after the input means "finished".', 'One state q with 0 → 1, R and 1 → 0, R, then _ → S into an accepting state.'],
+    model: 'Walk right over the input. Replace each 0 by 1 and each 1 by 0. At the first blank, stop in the accepting state.',
+    ideas: [['Walk right through the input', 'right|walk|move'], ['Replace 0 by 1 and 1 by 0', 'replace|flip|swap|write|becomes'], ['Stop at the first blank', 'blank|_|□|end']],
+  }, { compute: (w) => flip(w), samples: ['0110', '1', '000'] }),
+  tmChallenge('tm-shift', 'Shift right (insert # at the front)', {
+    alphabet: B, start: 's',
+    states: [['s', 'First cell: write #, remember the old symbol'], ['c0', 'Carrying a 0 to the next cell'], ['c1', 'Carrying a 1 to the next cell'], ['h', 'Wrote the last carried symbol: done', true]],
+    edges: [['s', '0 -> #, R', 'c0'], ['s', '1 -> #, R', 'c1'], ['s', '_ -> #, S', 'h'], ['c0', '0 -> R', 'c0'], ['c0', '1 -> 0, R', 'c1'], ['c0', '_ -> 0, S', 'h'], ['c1', '0 -> 1, R', 'c0'], ['c1', '1 -> R', 'c1'], ['c1', '_ -> 1, S', 'h']],
+  }, {
+    task: 'Shift the input one cell to the right and put a **#** in the first cell. Example: 011 ↦ #011, where # must be in the cell where the input started (cell 0). Halt in an accepting state.',
+    think: 'You can only see one cell. To move a symbol one cell right you must REMEMBER it while you walk. A TM remembers things in its states!',
+    hints: ['Use one state per symbol you are carrying: "carrying 0" and "carrying 1".', 'Write # into cell 0 and carry the old symbol. In each cell, write what you carry and pick up what was there.', 'c0: 0 → R (stay c0), 1 → 0, R (go to c1), _ → 0 (accept). c1 is the mirror image. s writes # and goes to c0 or c1.'],
+    model: 'Write # in the first cell and remember the symbol that was there in the state. Move right; in every cell write the remembered symbol and remember the symbol that was there instead. At the blank write the last remembered symbol and accept.',
+    ideas: [['Write # in the first cell', '#'], ['Remember the overwritten symbol in the state', 'remember|state|carry'], ['Write the remembered symbol one cell further right', 'write|next|right'], ['Stop at the blank after the input', 'blank|_|end']],
+  }, { compute: (w) => '#' + w, anchored: true, samples: ['011', '1', '10'] }),
+  tmChallenge('tm-plus1', 'Binary +1', {
+    alphabet: B, start: 'r',
+    states: [['r', 'Walking right to the end of the number'], ['c', 'Carry: adding 1 at this position'], ['h', 'Carry placed: done', true]],
+    edges: [['r', '0,1 -> R', 'r'], ['r', '_ -> L', 'c'], ['c', '1 -> 0, L', 'c'], ['c', '0 -> 1, S|_ -> 1, S', 'h']],
+  }, {
+    task: 'The input is a binary number (not empty). Add **1** to it. Examples: 1011 ↦ 1100, 111 ↦ 1000. The tape is infinite in both directions.',
+    think: 'Do it like on paper: start at the RIGHT end. 1 + 1 = 0, carry 1. Where does the carry stop?',
+    hints: ['First walk right to the blank after the number, then step back left onto the last digit.', 'While you see 1: write 0 and keep going left (the carry moves on).', 'The first 0 or blank becomes 1, then accept.'],
+    model: 'Go right to the end of the number, then one step left. While the head reads 1, replace it by 0 and move left (the carry). The first 0 or blank is replaced by 1, then stop and accept.',
+    ideas: [['Go to the right end of the number first', 'end|right'], ['Turn 1s into 0s while moving left (carry)', 'carry|1.*0|0s'], ['The first 0 or blank becomes 1', 'first|becomes 1|by 1|replace'], ['Stop and accept', 'stop|accept|halt']],
+  }, { compute: increment, samples: ['1011', '111', '0'] }, 7),
+  tmChallenge('tm-0n1n', '0ⁿ1ⁿ by crossing off', {
+    alphabet: B, start: 'q0',
+    states: [['q0', 'Pick the next 0 and cross it off as X'], ['q1', 'Walking right to the first unmatched 1'], ['q2', 'Walking back left to the last X'], ['q3', 'No 0s left: check only Ys remain'], ['acc', 'Every 0 matched a 1', true]],
+    edges: [['q0', '0 -> X, R', 'q1'], ['q0', 'Y -> R', 'q3'], ['q0', '_ -> S', 'acc'], ['q1', '0,Y -> R', 'q1'], ['q1', '1 -> Y, L', 'q2'], ['q2', '0,Y -> L', 'q2'], ['q2', 'X -> R', 'q0'], ['q3', 'Y -> R', 'q3'], ['q3', '_ -> S', 'acc']],
+  }, {
+    task: 'Build a TM that decides **{ 0ⁿ1ⁿ | n ≥ 0 }**. Accept the strings in the language, halt and reject all others.',
+    think: 'A TM has no stack, but it can WRITE on the tape. Cross off one 0 and one 1 per round, like ticking items off a list.',
+    hints: ['Cross the leftmost 0 off as X, run right to the first 1 and cross it off as Y.', 'Run back left to the X, step right and repeat.', 'When q0 sees Y instead of 0, all 0s are used: check that only Ys follow, then accept at the blank.'],
+    model: 'Zig-zag: cross off the leftmost 0 with X, go right and cross off the first 1 with Y, go back to the X and repeat. When no 0 is left, check that only crossed-off Ys remain, then accept at the blank. Anything else gets stuck and rejects.',
+    ideas: [['Cross off (mark) a 0 and a matching 1 in each round', 'cross|mark|X'], ['Zig-zag: go right, then back left', 'zig|back|left'], ['When the 0s are used up, check that no 1 is left', 'no 0|left|remain|check'], ['Accept at the blank', 'accept|blank']],
+  }, { decide: (w) => /^0*1*$/.test(w) && count(w, '0') === count(w, '1') }),
+  tmChallenge('tm-pal', 'Palindromes', {
+    alphabet: B, start: 'q0',
+    states: [['q0', 'Erase the first symbol and remember it'], ['a0', 'Remembered 0: walking to the right end'], ['a1', 'Remembered 1: walking to the right end'], ['b0', 'At the last symbol: must be 0'], ['b1', 'At the last symbol: must be 1'], ['back', 'Walking back to the left end'], ['acc', 'Nothing (or one symbol) left: palindrome', true]],
+    edges: [['q0', '0 -> _, R', 'a0'], ['q0', '1 -> _, R', 'a1'], ['q0', '_ -> S', 'acc'], ['a0', '0,1 -> R', 'a0'], ['a0', '_ -> L', 'b0'], ['a1', '0,1 -> R', 'a1'], ['a1', '_ -> L', 'b1'], ['b0', '0 -> _, L', 'back'], ['b0', '_ -> S', 'acc'], ['b1', '1 -> _, L', 'back'], ['b1', '_ -> S', 'acc'], ['back', '0,1 -> L', 'back'], ['back', '_ -> R', 'q0']],
+  }, {
+    task: 'Build a TM that decides the **palindromes** over {0,1} (same forwards and backwards, like 0110 or 101).',
+    think: 'Compare the first and the last symbol, erase both, repeat on what is left. Remember the first symbol in the state.',
+    hints: ['Erase the first symbol (write _) and go to a state "remember 0" or "remember 1".', 'Walk to the right end, step left: the last symbol must match. Erase it too.', 'Walk back to the left end and repeat. If nothing (or one symbol) is left, accept.'],
+    model: 'Erase the first symbol and remember it in the state. Walk to the right end and compare the last symbol: if it is different, reject; otherwise erase it too. Walk back to the left end and repeat. When nothing is left, accept.',
+    ideas: [['Remember the first symbol (in the state)', 'remember'], ['Compare it with the last symbol', 'compare|last|match'], ['Erase both and repeat', 'erase|delete|repeat'], ['Accept when nothing is left', 'nothing|empty|accept']],
+  }, { decide: (w) => w === [...w].reverse().join('') }, 7),
+  tmChallenge('tm-0n1n2n', '0ⁿ1ⁿ2ⁿ (beyond PDAs)', {
+    alphabet: ['0', '1', '2'], start: 'q0',
+    states: [['q0', 'Cross off the next 0 as X'], ['q1', 'Find the first 1, cross it off as Y'], ['q2', 'Find the first 2, cross it off as Z'], ['q3', 'Walk back left to the last X'], ['q4', 'No 0s left: only Ys and Zs may remain'], ['acc', 'Every 0 got a 1 and a 2', true]],
+    edges: [['q0', '0 -> X, R', 'q1'], ['q0', 'Y -> R', 'q4'], ['q0', '_ -> S', 'acc'], ['q1', '0,Y -> R', 'q1'], ['q1', '1 -> Y, R', 'q2'], ['q2', '1,Z -> R', 'q2'], ['q2', '2 -> Z, L', 'q3'], ['q3', '0,1,Y,Z -> L', 'q3'], ['q3', 'X -> R', 'q0'], ['q4', 'Y,Z -> R', 'q4'], ['q4', '_ -> S', 'acc']],
+  }, {
+    task: 'Build a TM that decides **{ 0ⁿ1ⁿ2ⁿ | n ≥ 0 }**. No PDA can do this, but a TM can!',
+    think: 'Same crossing-off trick as 0ⁿ1ⁿ, with three letters per round.',
+    hints: ['Per round: 0 → X, then the first 1 → Y, then the first 2 → Z.', 'Walk back to the X and repeat.', 'When q0 sees Y, check that only Y and Z are left, then accept at the blank.'],
+    model: 'In each round cross off one 0 (X), the first 1 (Y) and the first 2 (Z), then go back to the X. When no 0 is left, check that only Ys and Zs remain and accept at the blank. If a letter is missing or out of order the machine gets stuck and rejects.',
+    ideas: [['Cross off one 0, one 1 and one 2 per round', 'cross|mark'], ['Go back and repeat', 'back|repeat'], ['When the 0s are used up, check nothing else is left', 'no 0|remain|check|left'], ['Accept at the blank', 'accept|blank']],
+  }, { decide: (w) => { const n = w.length / 3; return w === '0'.repeat(n) + '1'.repeat(n) + '2'.repeat(n); } }, 7),
 );

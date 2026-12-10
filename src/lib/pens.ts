@@ -2,6 +2,7 @@
 // Finite automata use symbol lists. PDA ("a, ε -> A") and TM ("0 -> 1, R") pens plug in here later.
 import { EPS, MachineKind, parseSymbolList } from './types';
 import { formatPdaMove, parsePdaLabel } from './pda';
+import { formatTmMove, parseTmLabel } from './tm';
 
 export interface LabelPen {
   /** Short help shown in the label picker. */
@@ -31,6 +32,23 @@ export function penFor(kind: MachineKind): LabelPen {
       return faPen(false);
     case 'NFA':
       return faPen(true);
+    case 'TM':
+      return {
+        syntaxHelp: 'read → write, move. Example: 0 → X, R reads 0, writes X, moves right. "0,1 → R" means: on 0 or 1, keep it and move right. _ is the blank (□). Moves: L, R, S (stay). Several: separate with ;',
+        placeholder: '0 -> X, R',
+        parse: (t) =>
+          t
+            .split(/[;\n]/)
+            .map((x) => x.trim())
+            .filter(Boolean)
+            .map((x) => {
+              const p = parseTmLabel(x);
+              return 'error' in p ? x : formatTmMove(p);
+            }),
+        format: (l) => l.join('; '),
+        lines: (l) => l,
+        quickPicks: (alphabet) => [...alphabet.map((a) => `${a}→R`), '_→L', '_→R', ...alphabet.map((a) => `${a}→L`), '_→S'],
+      };
     case 'PDA':
       return {
         syntaxHelp: 'read, pop → push. Example: 0, ε → A reads 0 and pushes A. ε means "nothing". Pushing AB puts A on top. Several moves: separate with ;',

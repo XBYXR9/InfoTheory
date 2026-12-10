@@ -1,12 +1,13 @@
 // Exam Mode: building papers from the course content and marking answers.
 import { Machine } from '../lib/types';
-import { gradeEquivalence, gradeFA, GradeResult } from '../lib/grader';
+import { explainWrong, gradeEquivalence, gradeFA, GradeResult, Verdict } from '../lib/grader';
 import { checkConstraints } from '../lib/constraints';
 import { tryParse, thompson, foreignSymbol } from '../lib/regex';
 import { equivalent } from '../lib/constructions';
 import { pickN, rng } from '../lib/exam';
 import { gradeGrammar, parseGrammar } from '../lib/cfg';
 import { gradePDA } from '../lib/pda';
+import { gradeTMCompute, gradeTMDecide } from '../lib/tm';
 import { Challenge, challengeById, CHALLENGES, ChallengeGroupId, GROUPS } from './challenges';
 import { LESSONS } from './lessons';
 
@@ -30,6 +31,7 @@ export interface TaskResult {
   status: 'correct' | 'wrong' | 'empty' | 'invalid';
   detail: string;
   counterexample?: string;
+  verdict?: Verdict;
 }
 
 export type PaperLength = 'quick' | 'full' | 'weak';
@@ -98,7 +100,7 @@ export function buildPaper(seed: number, length: PaperLength, focusChallengeIds:
       ...pickN(inGroups('warmup', 'binary', 'balance'), 1, rand),
       ...pickN(inGroups('nfa'), 1, rand),
       ...pickN(inGroups('convert'), 1, rand),
-      ...pickN(inGroups('and', 'or', 'pda'), 1, rand),
+      ...pickN(inGroups('and', 'or', 'pda', 'tm'), 1, rand),
       ...pickN(inGroups('regex'), 1, rand),
       ...pickN(inGroups('toregex'), 1, rand),
       ...pickN(inGroups('cfg'), 1, rand),
@@ -124,7 +126,8 @@ function fromGrade(t: ExamTask, r: GradeResult, m: Machine): TaskResult {
       points: 0,
       status: 'wrong',
       counterexample: r.counterexample,
-      detail: r.verdict === 'wrongly-accepted' ? 'Your machine accepts a string it should reject.' : 'Your machine rejects a string it should accept.',
+      verdict: r.verdict,
+      detail: explainWrong(r),
     };
   const missing = m.states.filter((s) => !s.meaning.trim()).length;
   if (missing)
@@ -183,6 +186,8 @@ export function markTask(t: ExamTask, a: ExamAnswer | undefined): TaskResult {
   const broken = checkConstraints(m, c.constraints).map((i) => ({ ...i, level: 'error' as const }));
   if (broken.length) return fromGrade(t, { status: 'invalid', issues: broken }, m);
   const ref = c.reference?.();
+  if (c.kind === 'TM')
+    return fromGrade(t, (c.compute ? gradeTMCompute(m, c.compute.f, c.maxLen ?? 8, c.compute.anchored) : gradeTMDecide(m, c.predicate, c.maxLen ?? 8)) as GradeResult, m);
   if (c.kind === 'PDA') return fromGrade(t, gradePDA(m, c.predicate, c.maxLen ?? 10) as GradeResult, m);
   return fromGrade(t, ref ? gradeEquivalence(m, ref) : gradeFA(m, c.predicate, c.maxLen ?? 12), m);
 }

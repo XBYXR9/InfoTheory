@@ -331,3 +331,11 @@ label.check { flex-direction: row; align-items: center; color: var(--text); }
 .stack-cell { width: 44px; text-align: center; padding: 3px 0; margin: 1px 0; border: 1px solid #5b6b85; border-radius: 4px; background: #1a2232; }
 .stack-cell.top { border-color: #ffd27a; background: #3a2f12; }
 .stack-cell.empty { color: var(--muted); border-style: dashed; }
+
+/* ---------- Turing machines ---------- */
+.tm-tape { display: flex; overflow-x: auto; padding: 30px 4px 6px; margin: 6px 0; }
+.tm-cell { position: relative; min-width: 30px; height: 34px; display: flex; align-items: center; justify-content: center; border: 1px solid #5b6b85; margin-right: -1px; background: #1a2232; font-size: 16px; }
+.tm-cell.blank { color: #4c5870; }
+.tm-cell.head { border-color: #ffd27a; background: #3a2f12; z-index: 1; }
+.tm-head { position: absolute; top: -28px; left: 50%; transform: translateX(-50%); color: #ffd27a; font-size: 12px; white-space: nowrap; text-align: center; line-height: 1.1; display: flex; flex-direction: column-reverse; align-items: center; }
+.io-pairs { display: flex; flex-wrap: wrap; gap: 4px 10px; }

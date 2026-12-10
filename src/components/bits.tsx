@@ -5,6 +5,7 @@ import { Machine } from '../lib/types';
 import AutomatonEditor, { Highlight } from './AutomatonEditor';
 import TestPanel from './TestPanel';
 import PdaTestPanel from './PdaTestPanel';
+import TmTestPanel from './TmTestPanel';
 
 /** Tiny inline formatter: **bold**, `code`. Keeps content files readable. */
 export function Rich({ text }: { text: string }) {
@@ -64,7 +65,7 @@ export function MachineDemo({ machine, caption, tryStrings, height = 260 }: { ma
         <AutomatonEditor value={machine} readOnly highlight={hl} />
       </div>
       {caption && <div className="muted small demo-caption">{caption}</div>}
-      {machine.kind === 'PDA' ? <PdaTestPanel machine={machine} onHighlight={setHl} suggestions={tryStrings} /> : <TestPanel machine={machine} onHighlight={setHl} suggestions={tryStrings} compact />}
+      {machine.kind === 'TM' ? <TmTestPanel machine={machine} onHighlight={setHl} suggestions={tryStrings} showOutput /> : machine.kind === 'PDA' ? <PdaTestPanel machine={machine} onHighlight={setHl} suggestions={tryStrings} /> : <TestPanel machine={machine} onHighlight={setHl} suggestions={tryStrings} compact />}
     </div>
   );
 }
@@ -99,5 +100,28 @@ export function MeaningsTable({ machine }: { machine: Machine }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+export function WordsCard({ words, title = '🗣️ Describe it in words', intro = 'Exams often ask for the idea in words, not only a drawing. Write 2 or 3 sentences, then compare.' }: { words: { model: string; ideas: { text: string; re: string }[] }; title?: string; intro?: string }) {
+  const [text, setText] = useState('');
+  const [checked, setChecked] = useState(false);
+  return (
+    <div className="card">
+      <div className="card-title">{title}</div>
+      <p className="small muted">{intro}</p>
+      <textarea className="grammar-input" rows={4} value={text} onChange={(e) => { setText(e.target.value); setChecked(false); }} placeholder="1. First... 2. Then..." />
+      <button disabled={!text.trim()} onClick={() => setChecked(true)}>Compare with the key ideas</button>
+      {checked && (
+        <div className="checklist">
+          {words.ideas.map((i) => {
+            const ok = new RegExp(i.re, 'i').test(text);
+            return <div key={i.text} className={`small ${ok ? 'ok-line' : 'bad-line'}`}>{ok ? '✅' : '❔'} {i.text}</div>;
+          })}
+          <div className="small muted">❔ means I could not find it in your words. Maybe you said it differently: read the model answer and judge yourself.</div>
+          <div className="small"><strong>Model answer:</strong> {words.model}</div>
+        </div>
+      )}
+    </div>
   );
 }

@@ -6,6 +6,16 @@ import { equivalent } from './constructions';
 
 export type Predicate = (w: string) => boolean;
 
+/** wrong-output and no-halt come from Turing machines. */
+export type Verdict = 'wrongly-accepted' | 'wrongly-rejected' | 'wrong-output' | 'no-halt';
+
+export const VERDICT_LABEL: Record<Verdict, string> = {
+  'wrongly-accepted': 'Wrongly ACCEPTED',
+  'wrongly-rejected': 'Wrongly REJECTED',
+  'wrong-output': 'WRONG OUTPUT',
+  'no-halt': 'NEVER STOPS',
+};
+
 export type GradeResult =
   | { status: 'invalid'; issues: Issue[] }
   | { status: 'correct'; checked: number; maxLen: number }
@@ -14,8 +24,11 @@ export type GradeResult =
       checked: number;
       counterexample: string;
       /** wrongly-accepted: your machine says yes, the language says no. */
-      verdict: 'wrongly-accepted' | 'wrongly-rejected';
+      verdict: Verdict;
       trace: string;
+      /** for machines that compute something */
+      expected?: string;
+      got?: string;
     };
 
 /**
@@ -58,6 +71,9 @@ export function showString(w: string): string {
 /** A friendly one-paragraph explanation of a wrong grade. */
 export function explainWrong(r: Extract<GradeResult, { status: 'wrong' }>): string {
   const s = showString(r.counterexample);
+  if (r.verdict === 'wrong-output') return `On input ${s} your machine stops with ${r.got === '' ? 'an empty tape' : `"${r.got}"`} on the tape, but it should leave "${r.expected}".`;
+  if (r.verdict === 'no-halt') return `On input ${s} your machine was still running after 5000 steps. It probably walks off into the blanks forever. A decider must always stop.`;
+  if (r.verdict === 'wrongly-rejected' && r.expected !== undefined) return `On input ${s} your machine got stuck (no arrow for the symbol under the head) before reaching an accepting state. It should stop in an accepting state with "${r.expected}" on the tape.`;
   return r.verdict === 'wrongly-accepted'
     ? `Your machine ACCEPTS ${s}, but that string is NOT in the language. Something lets it through.`
     : `Your machine REJECTS ${s}, but that string IS in the language. It should end in an accepting state.`;

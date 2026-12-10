@@ -4,8 +4,11 @@ import { Challenge, CHALLENGES, GROUPS, challengesInGroup } from '../content/cha
 import { emptyMachine, Machine, cloneMachine } from '../lib/types';
 import { validateFA } from '../lib/validate';
 import { gradePDA, validatePDA } from '../lib/pda';
+import { WordsCard } from '../components/bits';
 import PdaTestPanel from '../components/PdaTestPanel';
-import { explainWrong, gradeEquivalence, gradeFA, GradeResult, showString } from '../lib/grader';
+import TmTestPanel from '../components/TmTestPanel';
+import { gradeTMCompute, gradeTMDecide, validateTM } from '../lib/tm';
+import { explainWrong, gradeEquivalence, gradeFA, GradeResult, showString, VERDICT_LABEL } from '../lib/grader';
 import { checkConstraints } from '../lib/constraints';
 import { checkProduct, MergeProblem, pairGrid } from '../lib/merge';
 import { allStrings } from '../lib/fa';
@@ -48,29 +51,6 @@ function partsOf(c: Challenge): Part[] {
 
 const looksLikePair = (name: string) => /^\(.+,.+\)$/.test(name.trim());
 
-function WordsCard({ words }: { words: NonNullable<Challenge['words']> }) {
-  const [text, setText] = useState('');
-  const [checked, setChecked] = useState(false);
-  return (
-    <div className="card">
-      <div className="card-title">🗣️ Describe it in words</div>
-      <p className="small muted">Exams often ask for the idea in words, not only a drawing. Write 2 or 3 sentences, then compare.</p>
-      <textarea className="grammar-input" rows={4} value={text} onChange={(e) => { setText(e.target.value); setChecked(false); }} placeholder="First I push..., then..." />
-      <button disabled={!text.trim()} onClick={() => setChecked(true)}>Compare with the key ideas</button>
-      {checked && (
-        <div className="checklist">
-          {words.ideas.map((i) => {
-            const ok = new RegExp(i.re, 'i').test(text);
-            return <div key={i.text} className={`small ${ok ? 'ok-line' : 'bad-line'}`}>{ok ? '✅' : '❔'} {i.text}</div>;
-          })}
-          <div className="small muted">❔ means I could not find it in your words. Maybe you said it differently: read the model answer and judge yourself.</div>
-          <div className="small"><strong>Model answer:</strong> {words.model}</div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function ChallengePage({ challenge: c, nav }: { challenge: Challenge; nav: Nav }) {
   const { challenge: getP, patchChallenge, addMistake, progress } = useProgress();
   const p = getP(c.id);
@@ -91,7 +71,7 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
   const [viewKey, setViewKey] = useState(0);
   const [mergeProblems, setMergeProblems] = useState<MergeProblem[] | null>(null);
   const issues = useMemo(() => {
-    const base = [...(c.kind === 'PDA' ? validatePDA(machine) : validateFA(machine)), ...checkConstraints(machine, c.constraints)];
+    const base = [...(c.kind === 'TM' ? validateTM(machine) : c.kind === 'PDA' ? validatePDA(machine) : validateFA(machine)), ...checkConstraints(machine, c.constraints)];
     // in a full product grid, unreachable pairs are normal
     return c.product && active === 'C' ? base.map((i) => (i.text.endsWith('can never be reached from the start state.') ? { ...i, level: 'info' as const, text: i.text + ' (fine in a product grid)' } : i)) : base;
   }, [machine, c, active]);
@@ -112,7 +92,9 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
       ? { status: 'invalid', issues: broken }
       : reference && active === 'C'
         ? gradeEquivalence(machine, reference)
-        : c.kind === 'PDA'
+        : c.kind === 'TM'
+          ? ((c.compute ? gradeTMCompute(machine, c.compute.f, c.maxLen ?? 8, c.compute.anchored) : gradeTMDecide(machine, part.predicate, c.maxLen ?? 8)) as GradeResult)
+          : c.kind === 'PDA'
           ? (gradePDA(machine, part.predicate, c.maxLen ?? 10) as GradeResult)
           : gradeFA(machine, part.predicate, c.maxLen ?? 12);
     setResults((x) => ({ ...x, [active]: r }));
@@ -167,10 +149,16 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
         <div className="card">
           <div className="card-title">📝 Task</div>
           <Rich text={c.task} />
-          <div className="examples small">
-            <div><span className="pill ok">in</span> {c.examples.yes.join(', ')}</div>
-            <div><span className="pill bad">not in</span> {c.examples.no.join(', ')}</div>
-          </div>
+          {c.compute ? (
+            <div className="examples small io-pairs">
+              {c.examples.yes.map((w) => <span key={w} className="mono">{w} ↦ {c.compute!.f(w === 'ε' ? '' : w) || '(blank)'}</span>)}
+            </div>
+          ) : (
+            <div className="examples small">
+              <div><span className="pill ok">in</span> {c.examples.yes.join(', ')}</div>
+              <div><span className="pill bad">not in</span> {c.examples.no.join(', ')}</div>
+            </div>
+          )}
         </div>
         {reference && (
           <div className="card">
@@ -265,7 +253,9 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
               <div className="card-title">🔎 Live check</div>
               <IssuesList issues={issues} />
             </div>
-            {c.kind === 'PDA' ? (
+            {c.kind === 'TM' ? (
+              <TmTestPanel machine={machine} onHighlight={setHl} request={play} suggestions={[...part.examples.yes.slice(0, 2), ...part.examples.no.slice(0, 2)]} showOutput={!!c.compute} />
+            ) : c.kind === 'PDA' ? (
               <PdaTestPanel machine={machine} onHighlight={setHl} request={play} suggestions={[...part.examples.yes.slice(0, 2), ...part.examples.no.slice(0, 2)]} />
             ) : (
               <TestPanel machine={machine} onHighlight={setHl} request={play} suggestions={[...part.examples.yes.slice(0, 2), ...part.examples.no.slice(0, 2)]} />
@@ -287,10 +277,11 @@ export default function ChallengePage({ challenge: c, nav }: { challenge: Challe
               <>
                 <div className="card-title">Not yet! Here is a string that breaks it 🔍</div>
                 <div className="counterexample mono">{showString(result.counterexample)}</div>
-                <div className={`msg ${result.verdict === 'wrongly-accepted' ? 'warn' : 'error'}`}>
-                  {result.verdict === 'wrongly-accepted' ? 'Wrongly ACCEPTED' : 'Wrongly REJECTED'}
-                </div>
+                <div className={`msg ${result.verdict === 'wrongly-accepted' ? 'warn' : 'error'}`}>{VERDICT_LABEL[result.verdict]}</div>
                 <p className="small">{explainWrong(result)}</p>
+                {result.expected !== undefined && result.got !== undefined && (
+                  <div className="small mono">expected: {result.expected || '(blank)'}<br />yours: {result.got || '(blank)'}</div>
+                )}
                 <div className="small">Your machine's path:</div>
                 <div className="trace mono">{result.trace}</div>
                 <p className="small muted">This is the shortest string where your machine and the language disagree (checked in order of length).</p>

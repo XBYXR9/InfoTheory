@@ -59,6 +59,13 @@ Everything requested so far, in build order. Tick items off as they ship.
 - [x] 7 PDA challenges graded on every string up to length 10, each with a "describe it in words" key-ideas check
 - [x] PDAs in the Sandbox, PDA tasks in Exam Mode, PDA lesson with a live demo
 
+## Phase 6d: Turing machines (done)
+- [x] TM pen: labels "read → write, move" (0 -> X, R; 0,1 -> R; _ is the blank), L/R/S, determinism check
+- [x] Two-way infinite tape, simulation with a 5000-step cap, tape animation with a moving head and 3 speeds
+- [x] 6 challenges: flip bits, shift right (anchored #w), binary +1 (computing, graded on the output tape), 0ⁿ1ⁿ, palindromes, 0ⁿ1ⁿ2ⁿ (deciding); each with a "describe it in words" check
+- [x] Turing machine lesson with a live demo and a high-level description exercise for binary addition
+- [x] TMs in the Sandbox and Exam Mode; new verdicts "wrong output" and "never stops"
+
 ## Original spec, remaining phases
 2. (done above) NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
 3. (done above) **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges

@@ -6,6 +6,7 @@ import { parseRegex, thompson } from '../lib/regex';
 import { buildNFA } from '../lib/build';
 import { libraryNFA } from './nfaLibrary';
 import { buildPDA } from '../lib/pda';
+import { buildTM } from '../lib/tm';
 import { smallDFA } from './dfaLibrary';
 import { complement, product } from '../lib/constructions';
 import type { Route } from '../App';
@@ -22,7 +23,8 @@ export type Block =
   | { t: 'subsetTable'; nfaId: string }
   | { t: 'lab'; nfaId: string; text: string }
   /** A button that opens another page (e.g. the Merge Lab). */
-  | { t: 'goto'; route: Route; title: string; text: string; button: string };
+  | { t: 'goto'; route: Route; title: string; text: string; button: string }
+  | { t: 'words'; title: string; prompt: string; model: string; ideas: { text: string; re: string }[] };
 
 export interface LessonStep {
   heading: string;
@@ -634,8 +636,65 @@ LESSONS.push(
   },
 );
 
+LESSONS.push({
+  id: 'tm',
+  emoji: '🎞️',
+  title: 'Turing machines',
+  summary: 'A tape you can read AND write, a head that moves both ways: the model of every computer.',
+  steps: [
+    {
+      heading: 'A tape and a head',
+      blocks: [
+        { t: 'say', text: 'Picture an endless strip of paper boxes 📜 with the input written in it, and a little robot (the head) standing on the first box. Every step the robot reads its box, writes something there, and moves one box left or right.' },
+        { t: 'say', text: 'The robot has a tiny brain: the state. The arrows tell it what to do: "in state q, seeing 0: write X, move right, go to state p". That is all. And yet this can compute everything a laptop can.' },
+        { t: 'formal', text: 'Label `0 → X, R`: read 0, write X, move right. `0,1 → R`: on 0 or 1 keep the symbol, move right.\n`_` is the blank (□ in the lecture). Moves: L, R, S (stay).\nEntering an accepting state halts and accepts. No arrow for the current symbol: halt and reject. It may also run forever.' },
+        { t: 'quiz', q: 'Which of these can a TM do that a PDA can not?', options: ['Read the input', 'Move back left and overwrite the input', 'Use states', 'Be nondeterministic'], answer: 1, why: 'A PDA reads its input once, left to right, and can only touch the top of the stack. A TM can walk back and rewrite anything on its tape.' },
+      ],
+    },
+    {
+      heading: 'Worked example: binary +1',
+      blocks: [
+        { t: 'example', title: 'Like on paper', text: '1. Walk right to the blank after the number, step back left.\n2. While you read 1: write 0, move left (that is the carry).\n3. The first 0 or blank becomes 1. Done!' },
+        {
+          t: 'demo',
+          machine: () =>
+            buildTM({
+              alphabet: ['0', '1'],
+              start: 'r',
+              states: [['r', 'Walking right to the end of the number'], ['c', 'Carry: adding 1 here'], ['h', 'Carry placed: done', true]],
+              edges: [['r', '0,1 -> R', 'r'], ['r', '_ -> L', 'c'], ['c', '1 -> 0, L', 'c'], ['c', '0 -> 1, S|_ -> 1, S', 'h']],
+            }),
+          caption: 'Run 1011 and watch the head walk right, then carry back left. Try 111: the carry spills into a new box.',
+          tryStrings: ['1011', '111', '0'],
+        },
+        { t: 'tip', text: 'Remember things in the STATE, not on the tape: "carrying a 1" or "the first symbol was 0" are perfect state meanings.' },
+      ],
+    },
+    {
+      heading: 'High-level descriptions',
+      blocks: [
+        { t: 'say', text: 'Drawing every arrow of a big TM takes forever. Exams therefore often ask for a high-level description: numbered steps in plain words. The grader checks the IDEAS, not the arrows. ✍️' },
+        { t: 'example', title: 'Style', text: 'M = "On input w:\n1. Scan right. If there is no #, reject.\n2. ...\n3. If ..., accept; otherwise reject."' },
+        {
+          t: 'words',
+          title: '✍️ Your turn: binary addition',
+          prompt: 'The tape holds x#y, two binary numbers. Describe in 3 to 5 steps how a TM leaves x + y on the tape. Hint: you already know how to add 1.',
+          model: 'Repeat: if y is zero (only 0s), erase #y and accept: x is the answer. Otherwise subtract 1 from y (going left from its last digit, turn 0s into 1s until the first 1 becomes 0) and add 1 to x with the +1 machine (carry from the right end of x). Go back and check y again.',
+          ideas: [
+            { text: 'Loop until y is zero', re: 'zero|repeat|until|loop' },
+            { text: 'Subtract 1 from y (decrement)', re: 'subtract|decrement|minus|- ?1' },
+            { text: 'Add 1 to x (the +1 machine, with carry)', re: 'add 1|\\+ ?1|increment|carry' },
+            { text: 'At the end erase #y and accept', re: 'erase|delete|remove' },
+          ],
+        },
+        { t: 'goto', route: { name: 'challenges' }, title: '🎞️ Build some', text: 'The "Turing machines" group has 6 machines: flip, shift right, +1, 0ⁿ1ⁿ, palindromes and 0ⁿ1ⁿ2ⁿ.', button: 'Open Challenges →' },
+      ],
+    },
+  ],
+});
+
 export const UPCOMING_LESSONS = [
-  'Turing machines and decidability',
+  'Decidability and the halting problem',
 ];
 
 export function lessonById(id: string): Lesson | undefined {
