@@ -11,6 +11,8 @@ import { gradeGrammar, parseGrammar } from '../lib/cfg';
 import { gradePDA, validatePDA } from '../lib/pda';
 import { gradeTMCompute, gradeTMDecide, validateTM } from '../lib/tm';
 import { GRAPH_PUZZLES } from './graphPuzzles';
+import { MAP_LANGUAGES, RING_ORDER } from './classMap';
+import { TOOL_TREE } from './toolGuide';
 import { maxClique, minVertexCover, minDominatingSet, coloringWith, chromaticNumber, eulerInfo } from '../lib/graph';
 
 describe('every challenge solution is correct', () => {
@@ -101,4 +103,30 @@ describe('graph puzzles are solvable as stated', () => {
       if (p.kind === 'euler-cycle') expect(eulerInfo(g).cycle).toBe(true);
       if (p.kind === 'whichK') expect(p.measure).toBeDefined();
     });
+});
+
+describe('class map and tool guide', () => {
+  it('every language has a ring and a reason', () => {
+    for (const l of MAP_LANGUAGES) {
+      expect(RING_ORDER).toContain(l.cls);
+      expect(l.why.length).toBeGreaterThan(10);
+    }
+    for (const r of RING_ORDER) expect(MAP_LANGUAGES.some((l) => l.cls === r)).toBe(true);
+  });
+  it('every tool guide branch leads somewhere', () => {
+    const seen = new Set<string>();
+    const walk = (id: string) => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      const n = TOOL_TREE[id];
+      expect(n, id).toBeDefined();
+      for (const o of n.options) {
+        expect(!!o.next !== !!o.result, o.label).toBe(true);
+        if (o.next) walk(o.next);
+        if (o.result) expect(o.result.steps.length).toBeGreaterThan(0);
+      }
+    };
+    walk('start');
+    expect(seen.size).toBe(Object.keys(TOOL_TREE).length);
+  });
 });

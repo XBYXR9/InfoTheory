@@ -693,9 +693,72 @@ LESSONS.push({
   ],
 });
 
-export const UPCOMING_LESSONS = [
-  'Decidability and the halting problem',
-];
+LESSONS.push(
+  {
+    id: 'decidability',
+    emoji: '🛑',
+    title: 'Decidability and the halting problem',
+    summary: 'Some yes/no questions can not be answered by ANY program. Here is why.',
+    steps: [
+      {
+        heading: 'Deciders and recognizers',
+        blocks: [
+          { t: 'say', text: 'Imagine a judge 👩‍⚖️. A good judge always gives a verdict: yes or no. That is a **decider**. A lazy judge says "yes" when the answer is yes, but on a "no" case may keep thinking forever. That is a **recognizer**.' },
+          { t: 'formal', text: 'L is **decidable** if some TM halts on every input and accepts exactly L.\nL is **Turing-recognizable** if some TM accepts exactly L (it may loop on w ∉ L).\nDecidable ⇒ recognizable. L decidable ⇔ L and its complement are both recognizable.' },
+          { t: 'example', title: 'Decidable examples', text: 'A_DFA = { ⟨D, w⟩ | D accepts w }: simulate D for |w| steps.\nE_DFA = { ⟨D⟩ | L(D) = ∅ }: is an accepting state reachable? Graph search.\nE_CFG: mark variables that produce terminal strings until nothing changes.' },
+          { t: 'quiz', q: 'A TM accepts every w ∈ L, and on some w ∉ L it runs forever. What do we know for sure?', options: ['L is decidable', 'L is recognizable', 'L is not decidable', 'L is regular'], answer: 1, why: 'This TM is a recognizer for L. A different TM might still decide L, so we can not say "not decidable".' },
+        ],
+      },
+      {
+        heading: 'The halting problem',
+        blocks: [
+          { t: 'say', text: 'Suppose a magic program H could look at ANY program M and input w and say whether M accepts w. Build a troublemaker D: "On input ⟨M⟩: ask H whether M accepts ⟨M⟩, then do the OPPOSITE." 😈' },
+          { t: 'say', text: 'Now run D on its own description ⟨D⟩. If D accepts, then H said "accepts", so D rejects. If D rejects, H said "rejects", so D accepts. Both are impossible, so H can not exist.' },
+          { t: 'formal', text: 'A_TM = { ⟨M, w⟩ | M is a TM that accepts w } is recognizable but undecidable (diagonalization).\nHALT_TM = { ⟨M, w⟩ | M halts on w } is undecidable too.\nThe complement of A_TM is not even recognizable.' },
+          { t: 'quiz', q: 'Why is the complement of A_TM not recognizable?', options: ['Because A_TM is regular', 'If it were, A_TM and its complement would both be recognizable, so A_TM would be decidable', 'Because no TM can read ⟨M, w⟩', 'Because it is finite'], answer: 1, why: 'Run both recognizers in parallel: one of them must accept. That would decide A_TM, which is impossible.' },
+        ],
+      },
+      {
+        heading: 'Reductions',
+        blocks: [
+          { t: 'say', text: 'To show a new problem B is undecidable, show that a decider for B would give a decider for A_TM. "If you could solve B, you could solve the impossible." 🔁' },
+          { t: 'formal', text: 'A ≤ B (A reduces to B): a computable f with w ∈ A ⇔ f(w) ∈ B.\nIf A ≤ B and B is decidable, then A is decidable.\nSo: A_TM ≤ B shows B is undecidable. Direction matters!' },
+          { t: 'tip', text: 'Rice\'s theorem: any non-trivial property of the LANGUAGE of a TM (is it empty? regular? contains 0?) is undecidable. It does not apply to properties of the machine itself, like "has 5 states".' },
+          { t: 'quiz', q: 'You want to prove that B is undecidable. Which reduction do you show?', options: ['B ≤ A_TM', 'A_TM ≤ B', 'B ≤ E_DFA', 'Any one works'], answer: 1, why: 'Reduce the KNOWN hard problem to the new one: A_TM ≤ B.' },
+          { t: 'goto', route: { name: 'classMap' }, title: '🪆 Sort the languages', text: 'Drag 16 languages into the rings regular ⊂ context-free ⊂ decidable ⊂ recognizable ⊂ all.', button: 'Open the class map →' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'pnp',
+    emoji: '⏳',
+    title: 'P, NP and NP-completeness',
+    summary: 'Easy to check vs. easy to find, and why 3SAT is the mother of hard problems.',
+    steps: [
+      {
+        heading: 'P and NP',
+        blocks: [
+          { t: 'say', text: 'Sudoku 🧩: solving it can take ages, but CHECKING a filled-in grid is quick. NP is exactly the class of problems where a proposed answer (a certificate) can be checked quickly.' },
+          { t: 'formal', text: 'P = problems decidable in polynomial time, O(nᵏ).\nNP = problems with a polynomial-time verifier: w ∈ L ⇔ some certificate c of polynomial size makes V(w, c) accept.\nP ⊆ NP. Whether P = NP is open (a million-dollar question).' },
+          { t: 'example', title: 'Certificates', text: 'CLIQUE: the k vertices themselves. Check all pairs: O(k²).\n3SAT: a truth assignment. Check every clause: linear time.\nHAMPATH: the path. Check it visits every vertex once.' },
+          { t: 'quiz', q: 'What is a good certificate for VERTEX-COVER = { ⟨G, k⟩ | G has a vertex cover of size k }?', options: ['The number k', 'A set of k vertices', 'All subsets of V', 'The adjacency matrix'], answer: 1, why: 'Given k vertices, check every edge touches one of them: polynomial time.' },
+        ],
+      },
+      {
+        heading: 'NP-completeness',
+        blocks: [
+          { t: 'say', text: 'Some NP problems are "the hardest": if you could solve ONE of them fast, you could solve ALL of NP fast. They are NP-complete. Cook and Levin showed SAT is one, and from 3SAT we reach many others with gadgets.' },
+          { t: 'formal', text: 'A ≤p B: polynomial-time f with w ∈ A ⇔ f(w) ∈ B.\nB is NP-complete if B ∈ NP and A ≤p B for every A ∈ NP.\nRecipe: B ∈ NP, and C ≤p B for a known NP-complete C.' },
+          { t: 'quiz', q: 'To show CLIQUE is NP-complete, which reduction do we use?', options: ['CLIQUE ≤p 3SAT', '3SAT ≤p CLIQUE', 'CLIQUE ≤p P', 'None needed'], answer: 1, why: 'Reduce the known NP-complete problem (3SAT) TO the new one (CLIQUE).' },
+          { t: 'goto', route: { name: 'reductionLab' }, title: '🔁 Build a reduction', text: 'Turn a 3SAT formula into a graph edge by edge, then watch satisfying assignments become cliques and covers.', button: 'Open the Reduction Lab →' },
+        ],
+      },
+    ],
+  },
+);
+
+export const UPCOMING_LESSONS: string[] = [];
 
 export function lessonById(id: string): Lesson | undefined {
   return LESSONS.find((l) => l.id === id);

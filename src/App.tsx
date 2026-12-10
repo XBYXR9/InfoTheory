@@ -16,6 +16,8 @@ import RegexChallengePage from './pages/RegexChallengePage';
 import ThompsonLab from './pages/ThompsonLab';
 import GraphLab from './pages/GraphLab';
 import ReductionLab from './pages/ReductionLab';
+import ClassMap from './pages/ClassMap';
+import ToolGuide from './pages/ToolGuide';
 
 export type Route =
   | { name: 'home' }
@@ -33,6 +35,8 @@ export type Route =
   | { name: 'thompsonLab' }
   | { name: 'graphLab' }
   | { name: 'reductionLab' }
+  | { name: 'classMap' }
+  | { name: 'toolGuide' }
   | { name: 'notebook' }
   | { name: 'progress' };
 
@@ -50,13 +54,15 @@ const NAV: { route: Route; label: string; icon: string; match: Route['name'][]; 
   { route: { name: 'grammarLab' }, label: 'Grammar Lab', icon: '🌳', match: ['grammarLab'] },
   { route: { name: 'graphLab' }, label: 'Graph Lab', icon: '🕸️', match: ['graphLab'] },
   { route: { name: 'reductionLab' }, label: 'Reduction Lab', icon: '🔁', match: ['reductionLab'] },
+  { route: { name: 'classMap' }, label: 'Class map', icon: '🪆', match: ['classMap'], section: 'Reference' },
+  { route: { name: 'toolGuide' }, label: 'Which tool?', icon: '🧭', match: ['toolGuide'] },
   { route: { name: 'exam' }, label: 'Exam Mode', icon: '⏱️', match: ['exam'], section: 'Practice' },
   { route: { name: 'sandbox' }, label: 'Sandbox', icon: '🧪', match: ['sandbox'] },
   { route: { name: 'notebook' }, label: 'Mistakes', icon: '📓', match: ['notebook'] },
   { route: { name: 'progress' }, label: 'Progress', icon: '📈', match: ['progress'] },
 ];
 
-const SOON = ['Decidability', 'Dictionary'];
+const SOON = ['Dictionary', 'Definitions', 'Flashcards'];
 
 function Shell() {
   const [route, setRoute] = useState<Route>({ name: 'home' });
@@ -82,6 +88,8 @@ function Shell() {
     case 'thompsonLab': page = <ThompsonLab nav={nav} />; break;
     case 'graphLab': page = <GraphLab nav={nav} />; break;
     case 'reductionLab': page = <ReductionLab nav={nav} />; break;
+    case 'classMap': page = <ClassMap nav={nav} />; break;
+    case 'toolGuide': page = <ToolGuide nav={nav} />; break;
     case 'pumping': page = <PumpingGame key={route.id ?? 'list'} nav={nav} id={route.id} />; break;
     case 'exam': page = <ExamMode nav={nav} />; break;
     case 'gnfaLab': page = <GnfaLab key={route.challengeId ?? 'free'} nav={nav} challengeId={route.challengeId} />; break;

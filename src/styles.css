@@ -387,3 +387,25 @@ label.check { flex-direction: row; align-items: center; color: var(--text); }
 .formal { font-family: var(--mono, monospace); background: #141b28; padding: 6px 8px; border-radius: 6px; margin: 6px 0; }
 .tip-line { color: #b9e3c6; }
 .formula-input { min-width: 320px; }
+
+/* ---------- class map and tool guide ---------- */
+.class-map { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }
+.lang-pool { display: flex; flex-direction: column; gap: 6px; }
+.lang-chip { padding: 7px 10px; border-radius: 8px; background: #1c2537; border: 1px solid #3a475e; cursor: grab; font-size: 13px; }
+.lang-chip.held { border-color: #ffd27a; background: #3a2f12; }
+.lang-chip.placed { cursor: help; background: #17322a; border-color: #2f7a62; display: inline-block; }
+.ring { border: 2px solid; border-radius: 28px; padding: 10px 14px 14px; margin-top: 6px; cursor: default; }
+.ring.targetable { cursor: pointer; }
+.ring.targetable:hover { filter: brightness(1.25); }
+.ring-0 { border-color: #5b6b85; background: #121822; }
+.ring-1 { border-color: #da77f2; background: #1a1526; }
+.ring-2 { border-color: #4dabf7; background: #121c2a; }
+.ring-3 { border-color: #ffd43b; background: #1f1c12; }
+.ring-4 { border-color: #69db7c; background: #12221a; }
+.ring-label { margin-bottom: 4px; }
+.ring-items { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
+.tool-options { display: flex; flex-direction: column; gap: 8px; }
+.tool-options .option { text-align: left; }
+.breadcrumbs { margin-bottom: 10px; }
+.ring-4 { min-height: 70px; }
+.rings { position: sticky; top: 10px; }
