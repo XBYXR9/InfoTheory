@@ -1,0 +1,41 @@
+// "Pens": how arrow labels are typed, shown and checked for each kind of drawing.
+// Finite automata use symbol lists. PDA ("a, ε -> A") and TM ("0 -> 1, R") pens plug in here later.
+import { EPS, MachineKind, parseSymbolList } from './types';
+
+export interface LabelPen {
+  /** Short help shown in the label picker. */
+  syntaxHelp: string;
+  placeholder: string;
+  /** Text box contents -> list of labels. */
+  parse(text: string): string[];
+  /** Labels -> text written on the arrow. */
+  format(labels: string[]): string;
+  /** Clickable chips for quick entry. */
+  quickPicks(alphabet: string[]): string[];
+}
+
+const faPen = (allowEps: boolean): LabelPen => ({
+  syntaxHelp: allowEps ? 'Symbols separated by commas, like 0,1. Type eps for ε.' : 'Symbols separated by commas, like 0,1.',
+  placeholder: '0,1',
+  parse: parseSymbolList,
+  format: (labels) => labels.join(','),
+  quickPicks: (alphabet) => (allowEps ? [...alphabet, EPS] : [...alphabet]),
+});
+
+export function penFor(kind: MachineKind): LabelPen {
+  switch (kind) {
+    case 'DFA':
+      return faPen(false);
+    case 'NFA':
+      return faPen(true);
+    default:
+      // PDA and TM pens arrive in their own modules; until then accept raw label lines.
+      return {
+        syntaxHelp: 'One label per line.',
+        placeholder: '',
+        parse: (t) => t.split('\n').map((s) => s.trim()).filter(Boolean),
+        format: (l) => l.join('\n'),
+        quickPicks: () => [],
+      };
+  }
+}

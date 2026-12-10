@@ -1,0 +1,42 @@
+# Automata Gym roadmap
+
+Everything requested so far, in build order. Tick items off as they ship.
+
+## Phase 1: foundation (done)
+- [x] Desktop app (Electron + Vite + React + TS), progress saved to `%APPDATA%\Automata Gym\progress.json`
+- [x] Course logic in `src/lib` with vitest tests
+- [x] Automaton editor: add, drag, rename, start/accepting, arrows with symbol picker, self-loops, curved pairs, delete, undo/redo, auto-layout, zoom/pan
+- [x] "What this state means" note on every state, shown in the write-up
+- [x] Test panel with step-by-step animation (state sets for NFAs)
+- [x] Live validation (missing arrows, two start states, epsilon in DFA, nondeterminism, unknown symbols, unreachable states)
+- [x] Grader on all strings up to length 12, shortest counterexample, wrongly accepted/rejected, trace
+- [x] 7 warm-up challenges with thinking prompt, 3-hint ladder, stars, show-solution (costs a star), exam tips
+- [x] Lessons: alphabet/strings/languages, DFA basics, drawing conventions and dead states
+- [x] Mistake notebook, progress page, sandbox
+
+## Original spec, remaining phases
+2. NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
+3. **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges
+4. Binary multiples of 3, 5, 7 (state = value mod k, update 2r+b mod k); prefix balance (1 and 2); regex lesson; GNFA state elimination lesson
+5. **Exam Mode** (timed, random, no hints, exam-style marking), progress per module with weak spots
+6. Pumping lemma lessons and templates, CFG/PDA phase; bug hunts; closure proofs with templates; true/false flashcards (regex identities, closure, pumping claims)
+
+## Spec 2: every kind of drawing
+- Editor "pens": automaton nodes, tree nodes, graph vertices, tape cells; label syntax per mode; meaning note on every node
+1. PDA editor: stack beside diagram with push/pop animation, label `read, pop -> push`, grading by bounded nondeterministic search (length 10, step cap). Challenges: more a's than b's; odd length with middle a; twice as many a's as b's; w w^R where w contains aba; a^n b^n; palindromes. Plus "describe the PDA in words" mode
+2. Turing machine editor: tape + moving head, label `read -> write, L/R`, step cap. Challenges: shift right; binary +1; 0^n 1^n; high-level description mode for binary addition (checks key ideas)
+3. Regex to NFA (Thompson) with drag-and-connect building blocks. Challenges: 0* ∪ (01)+; (((11)*(00)) ∪ 101)*; (0 ∪ 1)*00(0 ∪ 1)*
+4. DFA to regex via GNFA: you pick states to eliminate and type labels, equivalence checked each step
+5. Parse tree builder, leftmost derivations, ambiguity mode (a^i b^j c^k, i = j or j = k), guided CNF conversion, 2n - 1 derivation steps, grammar design challenges, describe L(G) in set notation
+6. Graph editor: clique, vertex cover, dominating set, k-coloring, Euler cycle/path, "for which k" multiple choice, explanations of why a selection fails
+7. NP reduction gadgets: 3SAT to CLIQUE and 3SAT to VERTEX COVER, checked edges, assignment mapped to clique
+8. Language class diagram: drag languages into nested rings with one-line reasons
+- Exam Mode across all modules; "Which tool do I use?" decision guide; per-module progress with weak spots
+
+## Spec 3: definitions and symbols
+1. Searchable Symbol Dictionary grouped by topic (say it out loud, plain meaning, tiny example)
+2. Formal Definitions page (DFA, NFA, acceptance, PDA, CFG, TM, decider vs recognizer, pumping lemmas with quantifier order, P, NP, NP-complete, reductions), each with "plain English" and "how to write it in the exam" boxes
+3. Tooltips on symbols and terms everywhere
+4. Practice: spaced-repetition flashcards, fill in the blanks, decode-this-formula, write the 5-tuple of a drawn DFA/NFA/TM, quantifier ordering game
+5. "Symbols you will need" side panel per lesson and challenge
+6. Confused terms go to the mistake notebook review list

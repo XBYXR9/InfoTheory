@@ -1,0 +1,87 @@
+import { useState } from 'react';
+import { ProgressProvider } from './store';
+import { challengeById } from './content/challenges';
+import { lessonById } from './content/lessons';
+import ChallengePage, { ChallengeList } from './pages/ChallengePage';
+import LessonPage, { LessonList } from './pages/LessonPage';
+import { Home, Notebook, ProgressPage, Sandbox } from './pages/OtherPages';
+
+export type Route =
+  | { name: 'home' }
+  | { name: 'lessons' }
+  | { name: 'lesson'; id: string }
+  | { name: 'challenges' }
+  | { name: 'challenge'; id: string }
+  | { name: 'sandbox' }
+  | { name: 'notebook' }
+  | { name: 'progress' };
+
+export type Nav = (r: Route) => void;
+
+const NAV: { route: Route; label: string; icon: string; match: Route['name'][] }[] = [
+  { route: { name: 'home' }, label: 'Home', icon: '🏠', match: ['home'] },
+  { route: { name: 'lessons' }, label: 'Lessons', icon: '📚', match: ['lessons', 'lesson'] },
+  { route: { name: 'challenges' }, label: 'Challenges', icon: '🎯', match: ['challenges', 'challenge'] },
+  { route: { name: 'sandbox' }, label: 'Sandbox', icon: '🧪', match: ['sandbox'] },
+  { route: { name: 'notebook' }, label: 'Mistakes', icon: '📓', match: ['notebook'] },
+  { route: { name: 'progress' }, label: 'Progress', icon: '📈', match: ['progress'] },
+];
+
+const SOON = ['Merge Lab', 'Subset Lab', 'Exam Mode', 'Dictionary'];
+
+function Shell() {
+  const [route, setRoute] = useState<Route>({ name: 'home' });
+  const nav: Nav = (r) => setRoute(r);
+
+  let page;
+  switch (route.name) {
+    case 'home': page = <Home nav={nav} />; break;
+    case 'lessons': page = <LessonList nav={nav} />; break;
+    case 'lesson': {
+      const l = lessonById(route.id);
+      page = l ? <LessonPage key={l.id} lesson={l} nav={nav} /> : <LessonList nav={nav} />;
+      break;
+    }
+    case 'challenges': page = <ChallengeList nav={nav} />; break;
+    case 'challenge': {
+      const c = challengeById(route.id);
+      page = c ? <ChallengePage key={c.id} challenge={c} nav={nav} /> : <ChallengeList nav={nav} />;
+      break;
+    }
+    case 'sandbox': page = <Sandbox />; break;
+    case 'notebook': page = <Notebook nav={nav} />; break;
+    case 'progress': page = <ProgressPage nav={nav} />; break;
+  }
+
+  return (
+    <div className="app">
+      <nav className="sidebar">
+        <div className="brand">
+          <span className="brand-logo">◎→◉</span>
+          <div>
+            <div className="brand-name">Automata Gym</div>
+            <div className="muted tiny">INHN0013 trainer</div>
+          </div>
+        </div>
+        {NAV.map((n) => (
+          <button key={n.label} className={`nav-item ${n.match.includes(route.name) ? 'on' : ''}`} onClick={() => nav(n.route)}>
+            <span className="nav-icon">{n.icon}</span> {n.label}
+          </button>
+        ))}
+        <div className="nav-soon">
+          <div className="muted tiny">COMING SOON</div>
+          {SOON.map((s) => <div key={s} className="nav-item disabled">🚧 {s}</div>)}
+        </div>
+      </nav>
+      <div className="content">{page}</div>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ProgressProvider>
+      <Shell />
+    </ProgressProvider>
+  );
+}
