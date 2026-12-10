@@ -6,8 +6,9 @@ import { substringDFA } from '../lib/patterns';
 import { buildNFA } from '../lib/build';
 import { Constraints } from '../lib/constraints';
 import { accepts, allStrings } from '../lib/fa';
-import { subsetConstruction } from '../lib/constructions';
 import { NFA_LIBRARY } from './nfaLibrary';
+import { smallDFA } from './dfaLibrary';
+import { product, ProductOp, subsetConstruction } from '../lib/constructions';
 
 export interface Challenge {
   id: string;
@@ -30,9 +31,11 @@ export interface Challenge {
   constraints?: Constraints;
   /** If set, grading is exact language equivalence with this machine (shown to the student). */
   reference?: () => Machine;
+  /** Product construction challenge: draw DFA A, DFA B, then the combined machine. Ids from the DFA library. */
+  product?: { op: ProductOp; a: string; b: string };
 }
 
-export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert';
+export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert' | 'and' | 'or';
 
 export interface ChallengeGroup {
   id: ChallengeGroupId;
@@ -45,6 +48,8 @@ export const GROUPS: ChallengeGroup[] = [
   { id: 'warmup', title: 'Warm-up DFAs', emoji: '🔥', blurb: 'Tiny machines with tiny memories. The habit you build here wins exam points.' },
   { id: 'nfa', title: 'NFA design', emoji: '🔮', blurb: 'Let the machine guess. Fewer states, same languages.' },
   { id: 'convert', title: 'NFA to DFA', emoji: '🔁', blurb: 'The subset construction by hand. Graded by exact equivalence, not just short strings.' },
+  { id: 'and', title: 'Product construction: AND', emoji: '🤝', blurb: 'Draw both small DFAs first, then run them side by side. Accept when BOTH accept.' },
+  { id: 'or', title: 'Product construction: OR', emoji: '🔀', blurb: 'Same grid of pairs, different accepting states: accept when AT LEAST ONE accepts.' },
 ];
 
 const count = (w: string, c: string) => [...w].filter((x) => x === c).length;
@@ -406,3 +411,81 @@ for (const id of ['ends-10', 'eps-0star1star', 'second-last-1', 'sipser-n4', 'ep
     solution: () => subsetConstruction(n.machine()).dfa,
   });
 }
+
+// ---------------------------------------------------------------------------
+// Phase 3: product constructions (AND / OR)
+// ---------------------------------------------------------------------------
+
+const PRODUCT_TIP =
+  'In the exam: (1) draw the two small DFAs and label every state, (2) say "product construction", (3) draw the grid of ALL pairs (p,q), (4) arrow rule: (p,q) on a goes to (δ1(p,a), δ2(q,a)), (5) accepting: for AND both parts accept, for OR at least one does. Graders check that you drew both small machines first.';
+
+function productChallenge(
+  id: string,
+  op: ProductOp,
+  a: string,
+  b: string,
+  extra: { title?: string; examples: { yes: string[]; no: string[] }; hint3?: string; task?: string },
+): Challenge {
+  const A = smallDFA(a), B2 = smallDFA(b);
+  const word = op === 'and' ? 'and' : 'or';
+  return {
+    id,
+    group: op,
+    title: extra.title ?? `${A.title} ${word.toUpperCase()} ${B2.title}`,
+    kind: 'DFA',
+    alphabet: ['0', '1'],
+    task:
+      extra.task ??
+      `Draw a DFA over {0,1} for the strings that **${A.title}** ${op === 'and' ? '**and**' : '**or**'} **${B2.title}**. Use the product construction: first DFA A, then DFA B, then the combined machine.`,
+    think: `Split it in two: A = "${A.title}", B = "${B2.title}". Each small machine remembers its own little fact. The combined machine remembers BOTH facts at once: a pair (state of A, state of B).`,
+    hints: [
+      `Tab A: ${A.think}`,
+      `Tab B: ${B2.think}`,
+      extra.hint3 ??
+        `Combined: press "Start from the pair grid". Every pair (p,q) gets one arrow per symbol: (p,q) on a goes to (δA(p,a), δB(q,a)). Accepting: ${op === 'and' ? 'BOTH p and q accepting' : 'p accepting OR q accepting'}.`,
+    ],
+    examTip: PRODUCT_TIP,
+    examples: extra.examples,
+    predicate: op === 'and' ? (w) => A.predicate(w) && B2.predicate(w) : (w) => A.predicate(w) || B2.predicate(w),
+    solution: () => product(A.machine(), B2.machine(), op),
+    product: { op, a, b },
+  };
+}
+
+CHALLENGES.push(
+  productChallenge('and-start1-atmost1zero', 'and', 'starts-1', 'atmost-one-0', {
+    title: 'Starts with 1 AND at most one 0',
+    examples: { yes: ['1', '10', '1101', '111'], no: ['ε', '0', '100', '01'] },
+  }),
+  productChallenge('and-odd1-even0', 'and', 'odd-1s', 'even-0s', {
+    title: 'Odd number of 1s AND even number of 0s',
+    examples: { yes: ['1', '001', '111', '10101'], no: ['ε', '0', '11', '10'] },
+  }),
+  productChallenge('and-three1-zeros-not2', 'and', 'exactly-three-1s', 'zeros-not-2', {
+    title: 'Exactly three 1s AND number of 0s is not 2',
+    examples: { yes: ['111', '0111', '1000011', '101010'], no: ['11', '1111', '01101', '00111'] },
+    hint3: 'The grid is 5 × 4 = 20 pairs. Lay it out as a table: columns = count of 1s (c0..c3, cx), rows = count of 0s (z0..z3). A 1 moves you one column right, a 0 one row down. Accepting: column c3 and row not z2.',
+  }),
+  productChallenge('and-ones-mod3-evenlen', 'and', 'ones-mod-3', 'even-length', {
+    title: 'Number of 1s is a multiple of 3 AND even length',
+    examples: { yes: ['ε', '00', '111000', '1101'], no: ['0', '1', '11', '111'] },
+  }),
+  productChallenge('or-oddpos1-ends010', 'or', 'odd-pos-1', 'ends-010', {
+    title: 'Every odd position is 1, OR ends in 010',
+    examples: { yes: ['ε', '1', '10', '1111', '0010'], no: ['0', '00', '011', '1001'] },
+  }),
+  productChallenge('or-even1-atmost2zero', 'or', 'even-1s', 'atmost-two-0', {
+    title: 'Even number of 1s, OR at most two 0s',
+    examples: { yes: ['ε', '1', '000', '0011'], no: ['0001', '10000', '01000'] },
+  }),
+  productChallenge('or-start0even-start1odd', 'or', 'start0-even', 'start1-odd', {
+    title: 'Starts with 0 and even length, OR starts with 1 and odd length',
+    examples: { yes: ['00', '1', '100', '0110'], no: ['ε', '0', '10', '011'] },
+  }),
+  productChallenge('or-eps-or-0', 'or', 'only-eps', 'only-0', {
+    title: 'The language {ε, 0}',
+    task: 'Draw a DFA over {0,1} for the language **{ε, 0}**, as a product construction: A = {ε}, B = {0}, combined with OR.',
+    examples: { yes: ['ε', '0'], no: ['1', '00', '01', '10'] },
+    hint3: 'Combined: the grid has 2 × 3 = 6 pairs, but only a few are reachable. Accepting pairs: those where A is in "read nothing" OR B is in "read exactly 0". (Exam bonus: notice the pairs with both parts dead can be merged into one dead state.)',
+  }),
+);

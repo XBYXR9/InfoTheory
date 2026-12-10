@@ -15,7 +15,7 @@ describe('lessons', () => {
         }
         if (b.t === 'yourTurn') expect(challengeById(b.challengeId)).toBeDefined();
         if (b.t === 'subsetTable' || b.t === 'lab') expect(libraryNFA(b.nfaId)).toBeDefined();
-        if (b.t === 'demo') expect(validateFA(b.machine()).filter((i) => i.level === 'error')).toEqual([]);
+        if (b.t === 'demo' && !b.broken) expect(validateFA(b.machine()).filter((i) => i.level === 'error')).toEqual([]);
         // short paragraphs only: no walls of text
         if ('text' in b) expect(b.text.length).toBeLessThan(400);
       }

@@ -4,18 +4,23 @@ import { buildDFA } from '../lib/build';
 import { substringDFA } from '../lib/patterns';
 import { buildNFA } from '../lib/build';
 import { libraryNFA } from './nfaLibrary';
+import { smallDFA } from './dfaLibrary';
+import { complement, product } from '../lib/constructions';
+import type { Route } from '../App';
 
 export type Block =
   | { t: 'say'; text: string }
   | { t: 'formal'; text: string }
   | { t: 'example'; title?: string; text: string }
   | { t: 'tip'; text: string }
-  | { t: 'demo'; machine: () => Machine; caption?: string; tryStrings?: string[] }
+  | { t: 'demo'; machine: () => Machine; caption?: string; tryStrings?: string[]; /** deliberately broken example */ broken?: boolean }
   | { t: 'quiz'; q: string; options: string[]; answer: number; why: string }
   | { t: 'yourTurn'; challengeId: string; text: string }
   /** Read-only subset construction table for an NFA from the library. */
   | { t: 'subsetTable'; nfaId: string }
-  | { t: 'lab'; nfaId: string; text: string };
+  | { t: 'lab'; nfaId: string; text: string }
+  /** A button that opens another page (e.g. the Merge Lab). */
+  | { t: 'goto'; route: Route; title: string; text: string; button: string };
 
 export interface LessonStep {
   heading: string;
@@ -264,9 +269,109 @@ LESSONS.push(
   },
 );
 
+const noDead = () =>
+  buildNFA(
+    {
+      alphabet: B,
+      start: 'start',
+      states: [['start', 'Nothing read yet'], ['yes', 'Started with 1', true]],
+      edges: [['start', '1', 'yes'], ['yes', '0,1', 'yes']],
+    },
+    'DFA',
+  );
+
+LESSONS.push(
+  {
+    id: 'product',
+    emoji: '🤝',
+    title: 'Combining DFAs: the product construction',
+    summary: 'AND and OR of two languages by running two machines side by side.',
+    steps: [
+      {
+        heading: 'Two goldfish, one string 🐟🐟',
+        blocks: [
+          { t: 'say', text: 'You want "odd number of 1s AND even number of 0s". Two easy questions glued together.' },
+          { t: 'say', text: 'Idea: give the string to TWO goldfish at once. Goldfish A watches the 1s, goldfish B watches the 0s. Each reads every symbol.' },
+          { t: 'say', text: 'The combined machine just remembers **both** goldfish positions as a pair: (where A is, where B is).' },
+          { t: 'formal', text: 'Given `M1 = (Q1, Σ, δ1, s1, F1)` and `M2 = (Q2, Σ, δ2, s2, F2)`:\n`Q = Q1 × Q2` (all pairs), start `(s1, s2)`\n`δ((p,q), a) = (δ1(p,a), δ2(q,a))`\nAND: `F = F1 × F2`. OR: `F = (F1 × Q2) ∪ (Q1 × F2)`.' },
+        ],
+      },
+      {
+        heading: 'Worked example: odd 1s AND even 0s',
+        blocks: [
+          { t: 'say', text: 'First the two small machines. A tracks the parity of 1s, B the parity of 0s.' },
+          { t: 'demo', machine: () => smallDFA('odd-1s').machine(), caption: 'A: odd number of 1s', tryStrings: ['1', '11'] },
+          { t: 'demo', machine: () => smallDFA('even-0s').machine(), caption: 'B: even number of 0s', tryStrings: ['0', '00'] },
+          { t: 'say', text: 'Now the grid of 2 × 2 = 4 pairs. Run a string and watch ONE pair glow at a time: that is both goldfish moving together.' },
+          { t: 'demo', machine: () => product(smallDFA('odd-1s').machine(), smallDFA('even-0s').machine(), 'and'), caption: 'Columns = state of A, rows = state of B. Only (o,E) accepts.', tryStrings: ['1', '10', '100', '0110'] },
+          { t: 'quiz', q: 'Same grid, but with OR (odd 1s OR even 0s). How many pairs accept?', options: ['1', '2', '3', '4'], answer: 2, why: 'Every pair where A accepts (o,E), (o,O) or B accepts (e,E), (o,E): that is (o,E), (o,O), (e,E). Three pairs.' },
+        ],
+      },
+      {
+        heading: 'Drawing the grid on paper',
+        blocks: [
+          { t: 'say', text: 'Lay it out as a table: columns for A states, rows for B states. Arrows that change only A move sideways, arrows that change only B move up or down.' },
+          { t: 'tip', text: 'Exam checklist: (1) both small DFAs with meanings, (2) the words "product construction", (3) the grid, (4) the arrow rule, (5) the accepting rule for AND or OR.' },
+          { t: 'quiz', q: 'A has 3 states and B has 4 states. How many pairs does the full grid have?', options: ['7', '12', '16', '81'], answer: 1, why: '3 × 4 = 12 pairs. Some may be unreachable, which is fine.' },
+          { t: 'quiz', q: 'Can the product construction also do AND for NFAs?', options: ['No, never', 'Yes, it works for NFAs too (pairs of sets)', 'Only for OR'], answer: 1, why: 'Running two machines in parallel works for NFAs as well. But in this course you usually combine DFAs, which is simplest.' },
+        ],
+      },
+      {
+        heading: 'Your turn',
+        blocks: [
+          { t: 'goto', route: { name: 'mergeLab' }, title: '🤝 Merge Lab', text: 'Pick two small DFAs, get the empty grid of pairs, and draw the arrows yourself. It checks every arrow and can animate the answer.', button: 'Open the Merge Lab →' },
+          { t: 'yourTurn', challengeId: 'and-odd1-even0', text: 'Then the full exam version: draw A, then B, then the combined machine.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'complement',
+    emoji: '🔄',
+    title: 'Complement, and why flipping fails for NFAs',
+    summary: 'Swap accepting and non-accepting. Easy for DFAs, a trap for NFAs.',
+    steps: [
+      {
+        heading: 'Opposite day 🙃',
+        blocks: [
+          { t: 'say', text: 'You have a DFA for L. You want the opposite: every string NOT in L. Just make every "yes" a "no" and every "no" a "yes".' },
+          { t: 'formal', text: 'For a DFA `M = (Q, Σ, δ, q0, F)`, the complement machine is `M\' = (Q, Σ, δ, q0, Q \\ F)`.\nThen `L(M\') = Σ* \\ L(M)`.' },
+          { t: 'demo', machine: () => complement(smallDFA('even-1s').machine()), caption: 'The even-1s DFA, flipped: now it accepts an odd number of 1s.', tryStrings: ['1', '11', '101'] },
+        ],
+      },
+      {
+        heading: 'Trap 1: the DFA must be complete',
+        blocks: [
+          { t: 'say', text: 'Here is "starts with 1" drawn WITHOUT a dead state. On the string 0 it gets stuck and rejects.' },
+          { t: 'demo', broken: true, machine: noDead, caption: 'No dead state. Try 0: stuck, rejected.', tryStrings: ['0', '1'] },
+          { t: 'say', text: 'Flip it and 0 is STILL rejected, because a stuck machine rejects no matter which states are accepting. The flipped machine is wrong!' },
+          { t: 'tip', text: 'Always add the dead state before complementing. The dead state is non-accepting, so after flipping it becomes accepting and catches exactly those strings.' },
+        ],
+      },
+      {
+        heading: 'Trap 2: NFAs',
+        blocks: [
+          { t: 'say', text: 'NFA for "ends with 10". Flip its states and try the string 10.' },
+          { t: 'demo', machine: () => complement(libraryNFA('ends-10')!.machine()), caption: 'The ends-with-10 NFA, flipped. Try 10: it is ACCEPTED, although 10 ends with 10!', tryStrings: ['10', '1', '0'] },
+          { t: 'say', text: 'Why? An NFA accepts if **some** clone is happy. After reading 10, one clone sits in p (now accepting). Flipping turns "some clone accepts" into "some clone rejects", which is not the opposite.' },
+          { t: 'formal', text: 'Correct way: first turn the NFA into a DFA (subset construction), THEN flip.' },
+          { t: 'quiz', q: 'You flip the accepting states of an NFA N. The new machine accepts...', options: ['exactly the complement of L(N)', 'strings where SOME branch ends in a non-accepting state', 'nothing'], answer: 1, why: 'It accepts if some branch ends in a (formerly) non-accepting state. That is not the complement.' },
+        ],
+      },
+      {
+        heading: 'Closure: what this proves',
+        blocks: [
+          { t: 'say', text: 'Regular languages are **closed** under complement, intersection and union: do the operation on regular languages and you get a regular language again.' },
+          { t: 'formal', text: 'Complement: flip a complete DFA.\nIntersection: product with AND.\nUnion: product with OR (or an NFA with ε-arrows to both).' },
+          { t: 'tip', text: 'Exam proof template: "Let M = (Q, Σ, δ, q0, F) be a DFA with L(M) = L. Define M\' = (Q, Σ, δ, q0, Q \\ F). For every w, M\' ends in the same state as M, so w ∈ L(M\') iff that state is not in F iff w ∉ L. Hence the complement of L is regular."' },
+          { t: 'yourTurn', challengeId: 'not-101', text: 'Practice: "does NOT contain 101" is exactly a complement.' },
+        ],
+      },
+    ],
+  },
+);
+
 export const UPCOMING_LESSONS = [
-  'Combining DFAs: product construction for AND and OR',
-  'Complement, and why flipping fails for NFAs',
   'Regular expressions and DFA to regex (GNFA)',
   'The pumping lemma',
   'Context-free grammars, CNF, pushdown automata',

@@ -84,6 +84,14 @@ function BlockView({ b, nav, onQuiz }: { b: Block; nav: Nav; onQuiz: (c: boolean
           <button className="primary" onClick={() => nav({ name: 'subsetLab', id: b.nfaId })}>Open the Subset Construction Lab →</button>
         </div>
       );
+    case 'goto':
+      return (
+        <div className="card your-turn">
+          <div className="card-title">{b.title}</div>
+          <p><Rich text={b.text} /></p>
+          <button className="primary" onClick={() => nav(b.route)}>{b.button}</button>
+        </div>
+      );
     case 'yourTurn': {
       const c = challengeById(b.challengeId);
       return (

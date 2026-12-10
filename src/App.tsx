@@ -6,6 +6,7 @@ import ChallengePage, { ChallengeList } from './pages/ChallengePage';
 import LessonPage, { LessonList } from './pages/LessonPage';
 import { Home, Notebook, ProgressPage, Sandbox } from './pages/OtherPages';
 import SubsetLab from './pages/SubsetLab';
+import MergeLab from './pages/MergeLab';
 
 export type Route =
   | { name: 'home' }
@@ -15,6 +16,7 @@ export type Route =
   | { name: 'challenge'; id: string }
   | { name: 'sandbox' }
   | { name: 'subsetLab'; id?: string }
+  | { name: 'mergeLab'; challengeId?: string }
   | { name: 'notebook' }
   | { name: 'progress' };
 
@@ -25,12 +27,13 @@ const NAV: { route: Route; label: string; icon: string; match: Route['name'][] }
   { route: { name: 'lessons' }, label: 'Lessons', icon: '📚', match: ['lessons', 'lesson'] },
   { route: { name: 'challenges' }, label: 'Challenges', icon: '🎯', match: ['challenges', 'challenge'] },
   { route: { name: 'subsetLab' }, label: 'Subset Lab', icon: '🧩', match: ['subsetLab'] },
+  { route: { name: 'mergeLab' }, label: 'Merge Lab', icon: '🤝', match: ['mergeLab'] },
   { route: { name: 'sandbox' }, label: 'Sandbox', icon: '🧪', match: ['sandbox'] },
   { route: { name: 'notebook' }, label: 'Mistakes', icon: '📓', match: ['notebook'] },
   { route: { name: 'progress' }, label: 'Progress', icon: '📈', match: ['progress'] },
 ];
 
-const SOON = ['Merge Lab', 'Exam Mode', 'Dictionary'];
+const SOON = ['Exam Mode', 'Dictionary', 'PDA and TM'];
 
 function Shell() {
   const [route, setRoute] = useState<Route>({ name: 'home' });
@@ -52,6 +55,7 @@ function Shell() {
       break;
     }
     case 'subsetLab': page = <SubsetLab key={route.id ?? ''} nav={nav} initialId={route.id} />; break;
+    case 'mergeLab': page = <MergeLab key={route.challengeId ?? "free"} nav={nav} challengeId={route.challengeId} />; break;
     case 'sandbox': page = <Sandbox />; break;
     case 'notebook': page = <Notebook nav={nav} />; break;
     case 'progress': page = <ProgressPage nav={nav} />; break;

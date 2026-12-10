@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import { CHALLENGES } from './challenges';
+import { DFA_LIBRARY } from './dfaLibrary';
 import { gradeFA } from '../lib/grader';
 import { validateFA } from '../lib/validate';
 import { gradeEquivalence } from '../lib/grader';
@@ -11,7 +12,9 @@ describe('every challenge solution is correct', () => {
   for (const c of CHALLENGES) {
     it(c.id, () => {
       const sol = c.solution();
-      expect(validateFA(sol).filter((i) => i.level !== 'info')).toEqual([]);
+      // a full product grid may contain unreachable pairs; that is fine (and expected on paper)
+      const unreachableOk = (t: string) => !!c.product && t.endsWith('can never be reached from the start state.');
+      expect(validateFA(sol).filter((i) => i.level !== 'info' && !unreachableOk(i.text))).toEqual([]);
       const r = gradeFA(sol, c.predicate, c.maxLen ?? 12);
       expect(r.status).toBe('correct');
       for (const w of c.examples.yes) expect(c.predicate(w === 'ε' ? '' : w)).toBe(true);
@@ -22,6 +25,13 @@ describe('every challenge solution is correct', () => {
       expect(sol.kind).toBe(c.kind);
     });
   }
+  it('every small DFA in the library matches its predicate', () => {
+    for (const d of DFA_LIBRARY) {
+      const m = d.machine();
+      expect(validateFA(m).filter((i) => i.level !== 'info')).toEqual([]);
+      expect(gradeFA(m, d.predicate).status).toBe('correct');
+    }
+  });
   it('ids are unique', () => {
     expect(new Set(CHALLENGES.map((c) => c.id)).size).toBe(CHALLENGES.length);
   });

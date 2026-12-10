@@ -33,3 +33,17 @@ export function substringDFA(p: string, alphabet: string[], mode: 'contains' | '
   }
   return buildDFA({ alphabet, start: name(0), states, delta });
 }
+
+/** DFA for "ends with p": like substringDFA, but the full-match state keeps falling back. */
+export function endsWithDFA(p: string, alphabet: string[]): Machine {
+  const name = (i: number) => `m${i}`;
+  const states: StateSpec[] = [];
+  const delta: Record<string, Record<string, string>> = {};
+  for (let i = 0; i <= p.length; i++) {
+    const meaning = i === p.length ? `Just read "${p}" at the end` : i === 0 ? 'The end matches nothing of the pattern' : `The last symbols read are "${p.slice(0, i)}"`;
+    states.push([name(i), meaning, i === p.length]);
+    delta[name(i)] = {};
+    for (const a of alphabet) delta[name(i)][a] = name(overlap(p.slice(0, i) + a, p));
+  }
+  return buildDFA({ alphabet, start: name(0), states, delta });
+}

@@ -44,7 +44,7 @@ export function autoLayout(m: Machine, opts: LayoutOptions = {}): Machine {
 }
 
 /** Lays states out on a grid given explicit (col,row) cells. Used for product constructions. */
-export function gridLayout(m: Machine, cell: (id: string) => [number, number], gap = 150, origin = 110): Machine {
+export function gridLayout(m: Machine, cell: (id: string) => [number, number], gap = 180, origin = 110): Machine {
   return {
     ...m,
     states: m.states.map((s) => {

@@ -21,9 +21,16 @@ Everything requested so far, in build order. Tick items off as they ship.
 - [x] Subset Construction Lab: start closure, row-by-row table with per-cell checks, "show me how", auto-solve animation, resulting DFA
 - [x] Arrows bend around states they would otherwise cross
 
+## Phase 3: product construction (done)
+- [x] Product lesson (two goldfish, formal Q1 × Q2, worked grid, accepting rules) and complement lesson (complete DFAs, NFA trap, closure proof template)
+- [x] 8 AND/OR challenges, each in three tabs: DFA A, DFA B, combined (locked until A and B are correct)
+- [x] "Start from the pair grid" built from YOUR A and B, "Check my arrows" with per-arrow explanations, exam marking checklist
+- [x] Merge Lab: pick any two small DFAs, AND or OR, empty grid, checks, auto-solve animation
+- [x] Arrow labels drawn above meaning notes; wider product grids
+
 ## Original spec, remaining phases
 2. (done above) NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
-3. **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges
+3. (done above) **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges
 4. Binary multiples of 3, 5, 7 (state = value mod k, update 2r+b mod k); prefix balance (1 and 2); regex lesson; GNFA state elimination lesson
 5. **Exam Mode** (timed, random, no hints, exam-style marking), progress per module with weak spots
 6. Pumping lemma lessons and templates, CFG/PDA phase; bug hunts; closure proofs with templates; true/false flashcards (regex identities, closure, pumping claims)

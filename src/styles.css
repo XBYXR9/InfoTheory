@@ -237,3 +237,17 @@ label.check { flex-direction: row; align-items: center; color: var(--text); }
 .lesson-table { margin: 10px 0; background: var(--card); border-radius: 8px; overflow: hidden; }
 .lesson-table td, .lesson-table th { padding: 6px 10px; }
 .state-name.long { font-size: 10px; }
+
+/* ---------- product parts ---------- */
+.part-tabs { display: flex; gap: 4px; padding: 6px 8px 0; background: var(--bg2); border-bottom: 1px solid var(--line); }
+.part-tab { border-radius: 8px 8px 0 0; border-bottom: none; background: #1a2232; font-size: 13px; }
+.part-tab.on { background: var(--bg); border-color: var(--accent); color: #fff; }
+.locked-part { flex: 1; display: grid; place-content: center; text-align: center; padding: 30px; gap: 8px; }
+.locked-part .big { font-size: 20px; }
+.merge-problems .problem { margin: 4px 0; line-height: 1.4; }
+.checklist { background: #0f1520; border-radius: 8px; padding: 6px 10px; margin: 6px 0; }
+.ok-line { color: #a8f0c8; }
+.bad-line { color: #ffe2a0; }
+.lab-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.challenge-page.merge .panel.left .card { padding: 8px; }
+.state-meaning { opacity: 0.85; }

@@ -338,6 +338,15 @@ export default function AutomatonEditor({ value, onChange, readOnly, highlight, 
   const selState = sel?.type === 'state' ? byId.get(sel.id) : undefined;
   const selEdge = sel?.type === 'edge' ? value.edges.find((e) => e.id === sel.id) : undefined;
   const linkFrom = drag.current?.mode === 'link' ? byId.get(drag.current.from) : undefined;
+  const edgeShapes = value.edges.flatMap((edge) => {
+    const a = byId.get(edge.from), b = byId.get(edge.to);
+    if (!a || !b) return [];
+    const blocked = a.id !== b.id && blockedBy(a, b, value.states.filter((x) => x.id !== a.id && x.id !== b.id));
+    const shape = a.id === b.id ? loopShape(a) : arrowShape(a, b, blocked || pairSet.has(`${b.id}>${a.id}`), blocked ? 2 * (R + 20) : 38);
+    const isActive = activeEdges.has(edge.id);
+    const cls = ['edge', isActive && 'active', sel?.id === edge.id && 'selected', errorEdges.has(edge.id) && 'has-error'].filter(Boolean).join(' ');
+    return [{ edge, shape, cls, isActive }];
+  });
 
   return (
     <div className="editor" ref={wrapRef} style={{ height }}>
@@ -382,23 +391,12 @@ export default function AutomatonEditor({ value, onChange, readOnly, highlight, 
           <rect className="bg" x="0" y="0" width="100%" height="100%" />
           <g transform={`translate(${view.tx} ${view.ty}) scale(${view.k})`}>
             <rect x={-4000} y={-4000} width={8000} height={8000} fill="url(#grid)" pointerEvents="none" />
-            {value.edges.map((edge) => {
-              const a = byId.get(edge.from), b = byId.get(edge.to);
-              if (!a || !b) return null;
-              const blocked = a.id !== b.id && blockedBy(a, b, value.states.filter((x) => x.id !== a.id && x.id !== b.id));
-              const shape = a.id === b.id ? loopShape(a) : arrowShape(a, b, blocked || pairSet.has(`${b.id}>${a.id}`), blocked ? 2 * (R + 20) : 38);
-              const isActive = activeEdges.has(edge.id);
-              const cls = ['edge', isActive && 'active', sel?.id === edge.id && 'selected', errorEdges.has(edge.id) && 'has-error'].filter(Boolean).join(' ');
-              return (
-                <g key={edge.id} className={cls} onPointerDown={(e) => onEdgeDown(e, edge)}>
-                  <path d={shape.d} className="edge-hit" />
-                  <path d={shape.d} className="edge-line" markerEnd={`url(#${isActive ? 'arrowhead-active' : 'arrowhead'})`} />
-                  <text x={shape.label.x} y={shape.label.y} className="edge-label" textAnchor="middle" dominantBaseline="middle">
-                    {pen.format(edge.labels)}
-                  </text>
-                </g>
-              );
-            })}
+            {edgeShapes.map(({ edge, shape, cls, isActive }) => (
+              <g key={edge.id} className={cls} onPointerDown={(e) => onEdgeDown(e, edge)}>
+                <path d={shape.d} className="edge-hit" />
+                <path d={shape.d} className="edge-line" markerEnd={`url(#${isActive ? 'arrowhead-active' : 'arrowhead'})`} />
+              </g>
+            ))}
             {linkFrom && linkPt && (
               <line x1={linkFrom.x} y1={linkFrom.y} x2={linkPt.x} y2={linkPt.y} className="link-preview" markerEnd="url(#arrowhead)" />
             )}
@@ -424,6 +422,14 @@ export default function AutomatonEditor({ value, onChange, readOnly, highlight, 
                 </g>
               );
             })}
+            {/* arrow labels on top of everything, so meaning notes never hide them */}
+            {edgeShapes.map(({ edge, shape, cls }) => (
+              <g key={'l' + edge.id} className={cls} onPointerDown={(e) => onEdgeDown(e, edge)}>
+                <text x={shape.label.x} y={shape.label.y} className="edge-label" textAnchor="middle" dominantBaseline="middle">
+                  {pen.format(edge.labels)}
+                </text>
+              </g>
+            ))}
           </g>
         </svg>
 
