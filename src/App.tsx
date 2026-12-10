@@ -13,6 +13,7 @@ import PumpingGame from './pages/PumpingGame';
 import GrammarLab from './pages/GrammarLab';
 import GrammarChallengePage from './pages/GrammarChallengePage';
 import RegexChallengePage from './pages/RegexChallengePage';
+import ThompsonLab from './pages/ThompsonLab';
 
 export type Route =
   | { name: 'home' }
@@ -27,21 +28,23 @@ export type Route =
   | { name: 'exam' }
   | { name: 'pumping'; id?: string }
   | { name: 'grammarLab' }
+  | { name: 'thompsonLab' }
   | { name: 'notebook' }
   | { name: 'progress' };
 
 export type Nav = (r: Route) => void;
 
-const NAV: { route: Route; label: string; icon: string; match: Route['name'][] }[] = [
-  { route: { name: 'home' }, label: 'Home', icon: '🏠', match: ['home'] },
+const NAV: { route: Route; label: string; icon: string; match: Route['name'][]; section?: string }[] = [
+  { route: { name: 'home' }, label: 'Home', icon: '🏠', match: ['home'], section: 'Learn' },
   { route: { name: 'lessons' }, label: 'Lessons', icon: '📚', match: ['lessons', 'lesson'] },
   { route: { name: 'challenges' }, label: 'Challenges', icon: '🎯', match: ['challenges', 'challenge'] },
-  { route: { name: 'subsetLab' }, label: 'Subset Lab', icon: '🧩', match: ['subsetLab'] },
+  { route: { name: 'subsetLab' }, label: 'Subset Lab', icon: '🧩', match: ['subsetLab'], section: 'Labs' },
   { route: { name: 'mergeLab' }, label: 'Merge Lab', icon: '🤝', match: ['mergeLab'] },
   { route: { name: 'gnfaLab' }, label: 'GNFA Lab', icon: '🔄', match: ['gnfaLab'] },
+  { route: { name: 'thompsonLab' }, label: 'Thompson Lab', icon: '🧱', match: ['thompsonLab'] },
   { route: { name: 'pumping' }, label: 'Pumping Game', icon: '🎈', match: ['pumping'] },
   { route: { name: 'grammarLab' }, label: 'Grammar Lab', icon: '🌳', match: ['grammarLab'] },
-  { route: { name: 'exam' }, label: 'Exam Mode', icon: '⏱️', match: ['exam'] },
+  { route: { name: 'exam' }, label: 'Exam Mode', icon: '⏱️', match: ['exam'], section: 'Practice' },
   { route: { name: 'sandbox' }, label: 'Sandbox', icon: '🧪', match: ['sandbox'] },
   { route: { name: 'notebook' }, label: 'Mistakes', icon: '📓', match: ['notebook'] },
   { route: { name: 'progress' }, label: 'Progress', icon: '📈', match: ['progress'] },
@@ -70,6 +73,7 @@ function Shell() {
     }
     case 'subsetLab': page = <SubsetLab key={route.id ?? ''} nav={nav} initialId={route.id} />; break;
     case 'grammarLab': page = <GrammarLab nav={nav} />; break;
+    case 'thompsonLab': page = <ThompsonLab nav={nav} />; break;
     case 'pumping': page = <PumpingGame key={route.id ?? 'list'} nav={nav} id={route.id} />; break;
     case 'exam': page = <ExamMode nav={nav} />; break;
     case 'gnfaLab': page = <GnfaLab key={route.challengeId ?? 'free'} nav={nav} challengeId={route.challengeId} />; break;
@@ -90,9 +94,12 @@ function Shell() {
           </div>
         </div>
         {NAV.map((n) => (
-          <button key={n.label} className={`nav-item ${n.match.includes(route.name) ? 'on' : ''}`} onClick={() => nav(n.route)}>
-            <span className="nav-icon">{n.icon}</span> {n.label}
-          </button>
+          <div key={n.label} className="nav-group">
+            {n.section && <div className="nav-section">{n.section}</div>}
+            <button className={`nav-item ${n.match.includes(route.name) ? 'on' : ''}`} onClick={() => nav(n.route)}>
+              <span className="nav-icon">{n.icon}</span> {n.label}
+            </button>
+          </div>
         ))}
         <div className="nav-soon">
           <div className="muted tiny">COMING SOON</div>
