@@ -28,7 +28,7 @@ describe('exam papers', () => {
   it('same seed, same paper', () => {
     expect(buildPaper(7, 'full')).toEqual(buildPaper(7, 'full'));
     expect(buildPaper(7, 'quick').tasks).toHaveLength(7);
-    expect(buildPaper(7, 'full').tasks).toHaveLength(14);
+    expect(buildPaper(7, 'full').tasks).toHaveLength(15);
   });
   it('weak-spot papers use the given challenges', () => {
     const p = buildPaper(3, 'weak', ['bin-div3', 're-no-11']);
@@ -41,7 +41,7 @@ describe('exam papers', () => {
         p.tasks.map((t) => {
           if (t.kind === 'quiz') return [t.id, { choice: t.answer }];
           const c = challengeById(t.challengeId)!;
-          return [t.id, t.kind === 'regex' ? { text: c.regex!.answer } : { machine: c.solution() }];
+          return [t.id, t.kind === 'regex' ? { text: c.regex!.answer } : t.kind === 'grammar' ? { text: c.grammar!.answer } : { machine: c.solution() }];
         }),
       );
       const res = markPaper(p, answers);
@@ -66,6 +66,12 @@ describe('exam papers', () => {
     const sol = challengeById('bin-div3')!.solution();
     sol.states[0].meaning = '';
     expect(markTask(task, { machine: sol }).points).toBe(8);
+  });
+  it('grammar answers are marked on all short strings', () => {
+    const task = { kind: 'grammar' as const, id: 't0', challengeId: 'cfg-0n1n', topic: 'x', points: 8 };
+    expect(markTask(task, { text: 'S -> 0S1 | ε' }).points).toBe(8);
+    expect(markTask(task, { text: 'S -> 0S1 | 01' }).counterexample).toBe('');
+    expect(markTask(task, { text: 's -> 0' }).status).toBe('invalid');
   });
   it('regex answers are marked by meaning', () => {
     const task = { kind: 'regex' as const, id: 't0', challengeId: 're-ends-01', topic: 'x', points: 8 };

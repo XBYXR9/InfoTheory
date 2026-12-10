@@ -30,3 +30,11 @@ Progress is saved to `%APPDATA%\Automata Gym\progress.json` (with a `.bak` of th
 - `electron/` desktop shell and the save-file bridge
 
 See `ROADMAP.md` for what is coming next.
+
+## Desktop shortcut
+
+```
+npm run shortcut
+```
+
+Builds the app and puts an "Automata Gym" shortcut (with its own icon) on your desktop. The shortcut opens the built version, so run it again after pulling new changes.

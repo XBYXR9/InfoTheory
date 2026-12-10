@@ -12,7 +12,7 @@ import { Nav } from '../App';
 
 const LENGTHS: { id: PaperLength; title: string; text: string }[] = [
   { id: 'quick', title: '⚡ Quick paper', text: '25 minutes. 2 drawings, 1 regex, 4 quick questions.' },
-  { id: 'full', title: '📜 Full paper', text: '75 minutes. 4 drawings (DFA, NFA, NFA to DFA, product), 2 regex tasks, 8 questions.' },
+  { id: 'full', title: '📜 Full paper', text: '75 minutes. 4 drawings (DFA, NFA, NFA to DFA, product), 2 regex tasks, 1 grammar, 8 questions.' },
 ];
 
 /** Challenge ids with open (unresolved) mistakes, most mistakes first. */
@@ -37,6 +37,17 @@ function TaskView({ task, n, answer, onAnswer }: { task: ExamTask; n: number; an
     );
   }
   const c = challengeById(task.challengeId)!;
+  if (task.kind === 'grammar') {
+    return (
+      <div className="exam-task page-narrow">
+        <div className="muted small">Task {n} · {task.points} points · {task.topic}</div>
+        <h2>{c.title}</h2>
+        <p><Rich text={c.task} /></p>
+        <textarea className="grammar-input mono" rows={6} value={answer?.text ?? ''} placeholder={'S -> 0S1 | ε'} spellCheck={false} onChange={(e) => onAnswer({ text: e.target.value })} />
+        <div className="muted small">One rule per line, alternatives with |, ε for the empty string. Variables are capital letters.</div>
+      </div>
+    );
+  }
   if (task.kind === 'regex') {
     const dfa = c.regex?.fromDFA?.();
     return (
@@ -209,7 +220,7 @@ export default function ExamMode({ nav }: { nav: Nav }) {
   const task = paper.tasks[current];
   const answered = (t: ExamTask) => {
     const a = answers[t.id];
-    return t.kind === 'quiz' ? a?.choice !== undefined : t.kind === 'regex' ? !!a?.text?.trim() : !!a?.machine?.states.length;
+    return t.kind === 'quiz' ? a?.choice !== undefined : t.kind === 'regex' || t.kind === 'grammar' ? !!a?.text?.trim() : !!a?.machine?.states.length;
   };
   return (
     <div className="exam-page">

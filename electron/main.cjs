@@ -46,6 +46,7 @@ function createWindow() {
     minHeight: 700,
     backgroundColor: '#0d1117',
     title: 'Automata Gym',
+    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

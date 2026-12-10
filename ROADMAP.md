@@ -46,6 +46,13 @@ Everything requested so far, in build order. Tick items off as they ship.
 - [x] Pumping Game: 9 languages (7 non-regular incl. primes and squares, 2 secretly regular), you vs the adversary, all-splits table, exam proof template
 - [x] Lesson: pigeonhole intuition, quantifiers as a game, worked 0ⁿ1ⁿ proof, classic mistakes
 
+## Phase 6b: context-free grammars (done)
+- [x] Grammar parser (S -> 0S1 | ε, variables S, A, S_0, A'), Sipser CNF conversion in 5 explained steps, CYK membership, parse trees, leftmost derivations, shortest-ambiguous-string search
+- [x] 7 grammar design challenges graded on every string up to length 10 (7 for three letters), with live parse trees; grammar tasks in Exam Mode
+- [x] Grammar Lab: parse a string (both trees if ambiguous), ambiguity hunt, CNF step by step with the 2n - 1 fact
+- [x] Lessons: CFGs and parse trees, Chomsky normal form
+- [x] Desktop shortcut with an app icon (npm run shortcut)
+
 ## Original spec, remaining phases
 2. (done above) NFA lesson and NFA challenges (3-state NFA "a then later b"), epsilon closure, **Subset Construction Lab** (fill the table row by row, app draws the DFA), NFA to DFA challenges checked by equivalence
 3. (done above) **Merge Lab** (product AND/OR with the empty pair grid you fill in, auto-solve animation), complement lesson, all AND/OR challenges

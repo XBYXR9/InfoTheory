@@ -11,6 +11,7 @@
     "dev:web": "vite",
     "build": "tsc -b && vite build",
     "start": "electron .",
+    "shortcut": "npm run build && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/make-shortcut.ps1",
     "dist": "npm run build && electron-builder --win",
     "test": "vitest run",
     "test:watch": "vitest"

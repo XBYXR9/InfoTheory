@@ -5,12 +5,14 @@ import { checkConstraints } from '../lib/constraints';
 import { tryParse, thompson, foreignSymbol } from '../lib/regex';
 import { equivalent } from '../lib/constructions';
 import { pickN, rng } from '../lib/exam';
+import { gradeGrammar, parseGrammar } from '../lib/cfg';
 import { Challenge, challengeById, CHALLENGES, ChallengeGroupId, GROUPS } from './challenges';
 import { LESSONS } from './lessons';
 
 export type ExamTask =
   | { kind: 'draw'; id: string; challengeId: string; topic: string; points: number }
   | { kind: 'regex'; id: string; challengeId: string; topic: string; points: number }
+  | { kind: 'grammar'; id: string; challengeId: string; topic: string; points: number }
   | { kind: 'quiz'; id: string; lessonId: string; topic: string; q: string; options: string[]; answer: number; why: string; points: number };
 
 export interface ExamAnswer {
@@ -63,6 +65,7 @@ export function quizBank(): QuizItem[] {
 }
 
 function taskFor(c: Challenge, i: number): ExamTask {
+  if (c.grammar) return { kind: 'grammar', id: `t${i}`, challengeId: c.id, topic: groupTitle(c.group), points: REGEX_POINTS };
   return c.regex
     ? { kind: 'regex', id: `t${i}`, challengeId: c.id, topic: groupTitle(c.group), points: REGEX_POINTS }
     : { kind: 'draw', id: `t${i}`, challengeId: c.id, topic: groupTitle(c.group), points: DRAW_POINTS };
@@ -97,6 +100,7 @@ export function buildPaper(seed: number, length: PaperLength, focusChallengeIds:
       ...pickN(inGroups('and', 'or'), 1, rand),
       ...pickN(inGroups('regex'), 1, rand),
       ...pickN(inGroups('toregex'), 1, rand),
+      ...pickN(inGroups('cfg'), 1, rand),
     ];
     quizzes = 8;
     minutes = 75;
@@ -137,6 +141,25 @@ export function markTask(t: ExamTask, a: ExamAnswer | undefined): TaskResult {
       : { ...base, points: 0, status: 'wrong', detail: `The answer was "${t.options[t.answer]}". ${t.why}` };
   }
   const c = challengeById(t.challengeId)!;
+  if (t.kind === 'grammar') {
+    const text = a?.text?.trim();
+    if (!text) return { ...base, points: 0, status: 'empty', detail: 'Not answered.' };
+    let g;
+    try {
+      g = parseGrammar(text);
+    } catch (e) {
+      return { ...base, points: 0, status: 'invalid', detail: `Not a valid grammar: ${e instanceof Error ? e.message : e}` };
+    }
+    const r = gradeGrammar(g, c.predicate, c.alphabet, c.maxLen ?? 10);
+    if (r.ok) return { ...base, points: t.points, status: 'correct', detail: `Correct on all ${r.checked.toLocaleString()} strings checked.` };
+    return {
+      ...base,
+      points: 0,
+      status: 'wrong',
+      counterexample: r.counterexample,
+      detail: r.generates ? 'Your grammar generates a string that is not in the language.' : 'Your grammar can not generate a string that is in the language.',
+    };
+  }
   if (t.kind === 'regex') {
     const text = a?.text?.trim();
     if (!text) return { ...base, points: 0, status: 'empty', detail: 'Not answered.' };

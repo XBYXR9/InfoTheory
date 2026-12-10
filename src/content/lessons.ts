@@ -525,8 +525,72 @@ LESSONS.push({
   ],
 });
 
+LESSONS.push(
+  {
+    id: 'cfg',
+    emoji: '🌳',
+    title: 'Context-free grammars and parse trees',
+    summary: 'Rewrite rules that build strings, and the trees that show how.',
+    steps: [
+      {
+        heading: 'Lego instructions for strings 🧱',
+        blocks: [
+          { t: 'say', text: 'A DFA **checks** strings. A grammar **builds** them: start with S and keep replacing variables using the rules until only terminals are left.' },
+          { t: 'example', title: 'S → 0S1 | ε', text: 'S ⇒ 0S1 ⇒ 00S11 ⇒ 0011. Every step wraps one more 0 and 1 around the middle. This builds exactly 0ⁿ1ⁿ, which no DFA can recognise!' },
+          { t: 'formal', text: 'A CFG is `G = (V, Σ, R, S)`: variables V, terminals Σ, rules `A → w` with `A ∈ V`, `w ∈ (V ∪ Σ)*`, start `S ∈ V`.\n`L(G) = { w ∈ Σ* | S ⇒* w }`.' },
+          { t: 'quiz', q: 'Which strings does S → 0S0 | 1 generate?', options: ['0ⁿ10ⁿ', '0*10*', 'only 1'], answer: 0, why: 'Each step adds a 0 on BOTH sides, so the 0s left and right of the 1 always match: 0ⁿ10ⁿ.' },
+        ],
+      },
+      {
+        heading: 'Parse trees and leftmost derivations',
+        blocks: [
+          { t: 'say', text: 'A **parse tree** shows which rule built which part. The root is S, inner nodes are variables, leaves are terminals (read left to right they spell the string).' },
+          { t: 'say', text: 'A **leftmost derivation** always replaces the leftmost variable first. Trees and leftmost derivations match one to one.' },
+          { t: 'quiz', q: 'In E ⇒ E+E ⇒ a+E ⇒ a+a, is the derivation leftmost?', options: ['Yes', 'No'], answer: 0, why: 'In each step the leftmost variable was replaced (first the left E, then the remaining E).' },
+        ],
+      },
+      {
+        heading: 'Ambiguity 🔀',
+        blocks: [
+          { t: 'say', text: 'A grammar is **ambiguous** if some string has two different parse trees. With E → E+E | E*E | a, the string a+a*a can be read as (a+a)*a or a+(a*a). Calculators hate that.' },
+          { t: 'tip', text: 'To PROVE a grammar is ambiguous: give one string and two different leftmost derivations (or trees). Done.' },
+          { t: 'quiz', q: 'Can the same LANGUAGE have an ambiguous and an unambiguous grammar?', options: ['No, never', 'Yes, often (but some languages only have ambiguous grammars)'], answer: 1, why: 'E → E+T | T, T → T*F | F, F → (E) | a generates the same expressions without ambiguity. But { aⁱbʲcᵏ | i = j or j = k } is inherently ambiguous.' },
+          { t: 'goto', route: { name: 'grammarLab' }, title: '🌳 Grammar Lab', text: 'Type a grammar, draw parse trees, and let the lab hunt for the shortest ambiguous string.', button: 'Open the Grammar Lab →' },
+          { t: 'yourTurn', challengeId: 'cfg-0n1n', text: 'Write your first grammar.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'cnf',
+    emoji: '🧱',
+    title: 'Chomsky normal form',
+    summary: 'Every grammar can be tidied into rules A → BC and A → a.',
+    steps: [
+      {
+        heading: 'Why a normal form?',
+        blocks: [
+          { t: 'say', text: 'Grammars can be messy: ε-rules, renaming rules A → B, long right sides. CNF allows only two shapes, which makes proofs and algorithms (like CYK) simple.' },
+          { t: 'formal', text: 'CNF: every rule is `A → BC` (B, C variables, not the start) or `A → a` (a terminal).\nOnly the start may have `S → ε`.' },
+          { t: 'quiz', q: 'Which rule is allowed in CNF?', options: ['A → aB', 'A → B', 'A → BC', 'A → ε (A not the start)'], answer: 2, why: 'Exactly two variables, or exactly one terminal. aB mixes, B alone is a unit rule, and only the start may produce ε.' },
+        ],
+      },
+      {
+        heading: 'The 5 steps (Sipser order)',
+        blocks: [
+          { t: 'example', title: 'Recipe', text: '1. New start S₀ → S.\n2. Remove ε-rules: for each nullable variable, add copies of rules with it left out.\n3. Remove unit rules A → B: copy B\'s rules into A.\n4. Terminals in long rules get their own variable: T → a.\n5. Break long rules into pairs: A → X₁A₁, A₁ → X₂A₂, ...' },
+          { t: 'tip', text: 'The order matters: removing ε-rules can create new unit rules, so ε first, then units.' },
+          { t: 'quiz', q: 'A string of length n ≥ 1 in a CNF grammar is derived in how many steps?', options: ['n', '2n', '2n - 1', 'n²'], answer: 2, why: 'n - 1 steps A → BC to grow from 1 to n variables, and n steps A → a to turn them into terminals: 2n - 1.' },
+          { t: 'goto', route: { name: 'grammarLab' }, title: '🧱 CNF step by step', text: 'In the Grammar Lab, open the "Chomsky normal form" tab and press "Next step" to see every change explained.', button: 'Open the Grammar Lab →' },
+        ],
+      },
+    ],
+  },
+);
+
 export const UPCOMING_LESSONS = [
-  'Context-free grammars, CNF, pushdown automata',
+  'Pushdown automata',
+  'Turing machines and decidability',
 ];
 
 export function lessonById(id: string): Lesson | undefined {

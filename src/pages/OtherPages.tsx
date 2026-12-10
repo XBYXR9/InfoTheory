@@ -57,7 +57,8 @@ export function Home({ nav }: { nav: Nav }) {
           <div>✅ Phase 3: product construction (AND/OR), complement, Merge Lab, 8 AND/OR challenges</div>
           <div>✅ Phase 4: binary numbers, prefix balance, regular expressions, Thompson NFAs, GNFA Lab, 21 new challenges</div>
           <div>✅ Phase 5: Exam Mode (timed papers, German grade), Mistake Notebook with retry and "I get it now", per-module progress and weak spots</div>
-          <div>⏳ Next: pumping lemma, CFG and PDA, Turing machines, parse trees, graphs and NP reductions, language class map, symbol dictionary and definitions practice.</div>
+          <div>✅ Phase 6: pumping lemma game, context-free grammars, parse trees, ambiguity, CNF</div>
+          <div>⏳ Next: pushdown automata, Turing machines, graphs and NP reductions, language class map, symbol dictionary and definitions practice.</div>
         </div>
       </div>
       <p className="muted small">Your progress is saved automatically to: <span className="mono">{savePath()}</span></p>

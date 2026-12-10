@@ -7,9 +7,18 @@ import { gradeFA } from '../lib/grader';
 import { validateFA } from '../lib/validate';
 import { gradeEquivalence } from '../lib/grader';
 import { checkConstraints } from '../lib/constraints';
+import { gradeGrammar, parseGrammar } from '../lib/cfg';
 
 describe('every challenge solution is correct', () => {
-  for (const c of CHALLENGES) {
+  for (const c of CHALLENGES.filter((x) => x.grammar)) {
+    it(c.id, () => {
+      const r = gradeGrammar(parseGrammar(c.grammar!.answer), c.predicate, c.alphabet, c.maxLen ?? 10);
+      expect(r.ok).toBe(true);
+      for (const w of c.examples.yes) expect(c.predicate(w === 'ε' ? '' : w)).toBe(true);
+      for (const w of c.examples.no) expect(c.predicate(w === 'ε' ? '' : w)).toBe(false);
+    });
+  }
+  for (const c of CHALLENGES.filter((x) => !x.grammar)) {
     it(c.id, () => {
       const sol = c.solution();
       // a full product grid may contain unreachable pairs; that is fine (and expected on paper)

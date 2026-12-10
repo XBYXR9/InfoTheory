@@ -4,6 +4,7 @@ import { Machine, MachineKind } from '../lib/types';
 import { buildDFA } from '../lib/build';
 import { substringDFA, binaryModDFA, binaryValueMod, balanceDFA, balanceOK } from '../lib/patterns';
 import { parseRegex, thompson } from '../lib/regex';
+import { emptyMachine } from '../lib/types';
 import { buildNFA } from '../lib/build';
 import { Constraints } from '../lib/constraints';
 import { accepts, allStrings } from '../lib/fa';
@@ -36,9 +37,11 @@ export interface Challenge {
   product?: { op: ProductOp; a: string; b: string };
   /** Regex challenge: the student types a regular expression instead of drawing. */
   regex?: { answer: string; fromDFA?: () => Machine };
+  /** Grammar challenge: the student writes a context-free grammar. */
+  grammar?: { answer: string };
 }
 
-export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert' | 'and' | 'or' | 'binary' | 'balance' | 'regex' | 'toregex';
+export type ChallengeGroupId = 'warmup' | 'nfa' | 'convert' | 'and' | 'or' | 'binary' | 'balance' | 'regex' | 'toregex' | 'cfg';
 
 export interface ChallengeGroup {
   id: ChallengeGroupId;
@@ -56,6 +59,7 @@ export const GROUPS: ChallengeGroup[] = [
   { id: 'binary', title: 'Binary numbers', emoji: '🔢', blurb: 'Read a number bit by bit and remember only the remainder. A classic exam favourite.' },
   { id: 'balance', title: 'Prefix balance', emoji: '⚖️', blurb: 'Count the difference between 1s and 0s, but only while it stays small. Every prefix matters.' },
   { id: 'regex', title: 'Write a regular expression', emoji: '✍️', blurb: 'Type a regex for the language. Graded by exact equivalence: it must match every string, of any length.' },
+  { id: 'cfg', title: 'Design a grammar', emoji: '🌳', blurb: 'Write a context-free grammar. Graded on every string up to length 10 (shorter for 3 letters).' },
   { id: 'toregex', title: 'DFA to regex', emoji: '🔄', blurb: 'Here is a DFA, give an equivalent regex. The GNFA Lab shows the systematic way.' },
 ];
 
@@ -502,10 +506,10 @@ CHALLENGES.push(
 // ---------------------------------------------------------------------------
 
 /** Picks a few short example strings in and out of the language (one per length where possible). */
-function autoExamples(pred: (w: string) => boolean, maxLen = 6, n = 4): { yes: string[]; no: string[] } {
+function autoExamples(pred: (w: string) => boolean, maxLen = 6, n = 4, alphabet: string[] = B): { yes: string[]; no: string[] } {
   const yes: string[] = [], no: string[] = [];
   const seenYes = new Set<number>(), seenNo = new Set<number>();
-  for (const w of allStrings(B, maxLen)) {
+  for (const w of allStrings(alphabet, maxLen)) {
     const show = w === '' ? 'ε' : w;
     if (pred(w)) {
       if (yes.length < n && !seenYes.has(w.length)) { yes.push(show); seenYes.add(w.length); }
@@ -709,4 +713,86 @@ CHALLENGES.push(
     think: 'Do not eliminate states blindly. First ask: what language is this? Then write the regex for that.',
     hints: ['Test a few strings in the panel: which ones are accepted?', 'It accepts exactly the strings ending in 010.', '(0 ∪ 1)*010'],
   }, () => smallDFA('ends-010').machine()),
+);
+
+// ---------------------------------------------------------------------------
+// Phase 6b: context-free grammars
+// ---------------------------------------------------------------------------
+
+const CFG_TIP =
+  'In the exam: write the rules, then explain in one sentence per rule what it builds ("S -> aSb adds one a on the left and one b on the right"). Show one derivation of a short example string.';
+
+function grammarChallenge(
+  id: string,
+  title: string,
+  answer: string,
+  pred: (w: string) => boolean,
+  text: { task: string; think: string; hints: [string, string, string] },
+  alphabet: string[] = B,
+  maxLen = 10,
+): Challenge {
+  return {
+    id,
+    group: 'cfg',
+    title,
+    kind: 'PDA',
+    alphabet,
+    task: text.task,
+    think: text.think,
+    hints: text.hints,
+    examTip: CFG_TIP,
+    examples: autoExamples(pred, alphabet.length > 2 ? 5 : 6, 4, alphabet),
+    predicate: pred,
+    // grammar challenges are graded on the grammar text; there is no machine to draw
+    solution: () => emptyMachine('PDA', alphabet),
+    maxLen,
+    grammar: { answer },
+  };
+}
+
+const blocks = (w: string) => w.match(/^(0*)(1*)$/);
+
+CHALLENGES.push(
+  grammarChallenge('cfg-0n1n', 'n zeros then n ones', 'S -> 0S1 | ε', (w) => { const m = blocks(w); return !!m && m[1].length === m[2].length; }, {
+    task: 'Write a grammar for **{ 0ⁿ1ⁿ | n ≥ 0 }**.',
+    think: 'Build the string from the outside in: every step adds one 0 on the left AND one 1 on the right.',
+    hints: ['One variable S is enough.', 'A rule like S -> 0S1 wraps the middle part.', 'S -> 0S1 | ε'],
+  }),
+  grammarChallenge('cfg-0n12n', 'twice as many ones', 'S -> 0S11 | ε', (w) => { const m = blocks(w); return !!m && 2 * m[1].length === m[2].length; }, {
+    task: 'Write a grammar for **{ 0ⁿ1²ⁿ | n ≥ 0 }** (every 0 is matched by two 1s).',
+    think: 'Same outside-in idea, but each step adds one 0 and TWO 1s.',
+    hints: ['Start from the grammar for 0ⁿ1ⁿ.', 'Change what one step adds on the right.', 'S -> 0S11 | ε'],
+  }),
+  grammarChallenge('cfg-0i1j', 'at most as many zeros', 'S -> 0S1 | S1 | ε', (w) => { const m = blocks(w); return !!m && m[1].length <= m[2].length; }, {
+    task: 'Write a grammar for **{ 0ⁱ1ʲ | i ≤ j }**.',
+    think: 'Like 0ⁿ1ⁿ, but you may throw in extra 1s.',
+    hints: ['Keep S -> 0S1 for the matched pairs.', 'Add a rule that produces one extra 1 without a 0.', 'S -> 0S1 | S1 | ε'],
+  }),
+  grammarChallenge('cfg-pal', 'palindromes', 'S -> 0S0 | 1S1 | 0 | 1 | ε', (w) => w === [...w].reverse().join(''), {
+    task: 'Write a grammar for the **palindromes** over {0,1} (strings that read the same backwards).',
+    think: 'A palindrome is: the same symbol on both ends, around a smaller palindrome. The middle can be empty or one symbol.',
+    hints: ['Rules for the outer layer: S -> 0S0 and S -> 1S1.', 'Odd lengths need a single middle symbol.', 'S -> 0S0 | 1S1 | 0 | 1 | ε'],
+  }),
+  grammarChallenge('cfg-equal', 'equally many 0s and 1s', 'S -> 0S1S | 1S0S | ε', (w) => count(w, '0') === count(w, '1'), {
+    task: 'Write a grammar for **{ w ∈ {0,1}* | w has as many 0s as 1s }**.',
+    think: 'Look at the first symbol. If it is a 0, find the 1 that "balances" it: in between and after it, the counts are equal again.',
+    hints: ['Split w = 0 u 1 v where u and v are balanced (or the same with 1 first).', 'That gives S -> 0S1S and the mirror rule.', 'S -> 0S1S | 1S0S | ε'],
+  }),
+  grammarChallenge('cfg-brackets', 'balanced brackets', 'S -> (S)S | ε', (w) => {
+    let d = 0;
+    for (const c of w) { d += c === '(' ? 1 : -1; if (d < 0) return false; }
+    return d === 0;
+  }, {
+    task: 'Write a grammar for the **correctly nested brackets** over { (, ) }, like (()()) and ().',
+    think: 'Every non-empty balanced string starts with ( and has a matching ) somewhere. Inside and after it: balanced again.',
+    hints: ['Split w = ( u ) v with u and v balanced.', 'One rule for that split, one for the empty string.', 'S -> (S)S | ε'],
+  }, ['(', ')'], 10),
+  grammarChallenge('cfg-aibjck', 'i = j or j = k', 'S -> XC | AY\nX -> aXb | ε\nC -> cC | ε\nA -> aA | ε\nY -> bYc | ε', (w) => {
+    const m = w.match(/^(a*)(b*)(c*)$/);
+    return !!m && (m[1].length === m[2].length || m[2].length === m[3].length);
+  }, {
+    task: 'Write a grammar for **{ aⁱbʲcᵏ | i = j or j = k }**. (This is the classic inherently ambiguous language.)',
+    think: '"or" means two separate grammars glued together with S -> first | second.',
+    hints: ['Part 1: aⁿbⁿ followed by any c\'s. Part 2: any a\'s followed by bⁿcⁿ.', 'S -> XC | AY, where X makes aⁿbⁿ, C makes c*, A makes a*, Y makes bⁿcⁿ.', 'S -> XC | AY, X -> aXb | ε, C -> cC | ε, A -> aA | ε, Y -> bYc | ε'],
+  }, ['a', 'b', 'c'], 7),
 );
